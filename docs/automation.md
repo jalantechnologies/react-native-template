@@ -80,6 +80,7 @@ This guarantees production/permanent-preview runs happen only from the version-b
 
 - [`.github/actions/inject_doppler_secrets`](../.github/actions/inject_doppler_secrets) — Fetches environment secrets from Doppler and writes `.env`.
 - [`.github/actions/release_notes_check`](../.github/actions/release_notes_check) — Validates release notes (exists, non-empty, <= 500 chars, placeholder removed) and outputs note text.
+- [`.github/actions/select_xcode`](../.github/actions/select_xcode) — Selects the newest Xcode 26.x on the macOS runner for every iOS build.
 - Preview deploy actions:
   - [`.github/actions/deploy_android_preview`](../.github/actions/deploy_android_preview)
   - [`.github/actions/deploy_ios_preview`](../.github/actions/deploy_ios_preview)

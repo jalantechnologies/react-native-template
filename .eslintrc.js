@@ -3,6 +3,7 @@ module.exports = {
     'jest/globals': true,
   },
   root: true,
+  ignorePatterns: ['vendor/'],
   extends: '@react-native',
   plugins: ['import'],
   rules: {

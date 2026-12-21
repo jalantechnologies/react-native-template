@@ -11,26 +11,25 @@ cd react-native-template
 
 ## 2) Install tooling (in this order)
 
-This project uses [asdf](https://asdf-vm.com/) to pin toolchain versions defined in [`.tool-versions`](../.tool-versions) (CI also reads [`.nvmrc`](../.nvmrc) for Node).
+This project uses [asdf](https://asdf-vm.com/) to pin toolchain versions defined in [`.tool-versions`](../.tool-versions) (CI reads [`.nvmrc`](../.nvmrc) for Node and [`.ruby-version`](../.ruby-version) for Ruby).
 Version numbers in this guide are based on the current `main` branch of this repository and may change as `main` evolves.
 
 1. Install **asdf**
    - macOS: `brew install asdf && echo '\n. /opt/homebrew/opt/asdf/libexec/asdf.sh' >> ~/.zshrc && source ~/.zshrc`
    - Linux (Debian/Ubuntu): `git clone https://github.com/asdf-vm/asdf.git ~/.asdf --branch v0.14.0 && echo '. "$HOME/.asdf/asdf.sh"' >> ~/.bashrc && source ~/.bashrc`
    - Windows: install via [asdf-win](https://github.com/asdf-vm/asdf-windows) or skip asdf and install Node/Ruby directly.
-2. **Node.js** 22.13.1: `asdf plugin add nodejs && asdf install nodejs` (reads version from [`.tool-versions`](../.tool-versions))
-3. **Yarn** 3.6.4 (installs `yarn` command): `corepack enable && corepack prepare yarn@3.6.4 --activate && yarn -v` (uses version from [`package.json`](../package.json))
-4. **Ruby** 3.2.3 + Bundler (installs `bundle` command): `asdf plugin add ruby && asdf install ruby && gem install bundler && bundle -v`
-5. **Watchman** (file watcher)
+2. **Node.js** 26.15.1 with npm 11.21.3: `asdf plugin add nodejs && asdf install nodejs && npm -v` (reads version from [`.tool-versions`](../.tool-versions))
+3. **Ruby** 3.4.13 with Bundler (installs `bundle` command): `asdf plugin add ruby && asdf install ruby && bundle -v`
+4. **Watchman** (file watcher)
    - macOS: `brew install watchman`
    - Linux: optional; Metro runs without it but you can build from source or skip.
    - Windows: skip (Metro handles watching differently).
-6. **JDK** 17
+5. **JDK** 17
    - macOS: `brew install openjdk@17`
    - Linux: `sudo apt-get install openjdk-17-jdk`
    - Windows: install Temurin 17 or Oracle JDK 17 and set `JAVA_HOME`.
-7. **iOS** (macOS only): Xcode 26.x (stable). Install via App Store/Developer portal, or `brew install xcodesorg/made/xcodes && xcodes install 26.2 && xcodes select 26.2`. Install CocoaPods: `gem install cocoapods`.
-8. **Android**: Install [Android Studio](https://developer.android.com/studio) (SDK + Emulator). Add to your shell rc:
+6. **iOS** (macOS only): the newest stable Xcode 26.x, which is what CI selects. Install via App Store/Developer portal, or `brew install xcodesorg/made/xcodes && xcodes list`, then `xcodes install <26.x> && xcodes select <26.x>`. CocoaPods comes from the [`Gemfile`](../Gemfile) (`bundle install`).
+7. **Android**: Install [Android Studio](https://developer.android.com/studio) (SDK + Emulator). Add to your shell rc:
    - macOS:
      ```sh
      export ANDROID_HOME=$HOME/Library/Android/sdk
@@ -53,8 +52,8 @@ Version numbers in this guide are based on the current `main` branch of this rep
 ## 3) Install project dependencies
 
 ```sh
-yarn install
-bundle install         # installs Ruby gems; requires Bundler
+npm ci
+bundle install         # installs CocoaPods and fastlane from the root Gemfile
 ```
 
 ## 4) Configure environment
@@ -74,22 +73,22 @@ EOF
 
 ## 5) Platform setup notes
 
-- **iOS**: macOS only. Run `yarn pod-install` (requires Xcode + CocoaPods) before `yarn ios`.
-- **Android**: macOS/Linux/Windows. Ensure an emulator or device is available; `yarn android` will fail if none is running.
+- **iOS**: macOS only. Run `npm run pod-install` (requires Xcode) before `npm run ios`.
+- **Android**: macOS/Linux/Windows. Ensure an emulator or device is available; `npm run android` will fail if none is running.
 
 ## 6) Run and verify
 
 Start Metro (new terminal):
 
 ```sh
-yarn start
+npm start
 ```
 
 In another terminal, run one of:
 
 ```sh
-yarn ios      # macOS only: expect the iOS simulator to launch the app
-yarn android  # all platforms: expect the Android emulator to launch the app
+npm run ios      # macOS only: expect the iOS simulator to launch the app
+npm run android  # all platforms: expect the Android emulator to launch the app
 ```
 
 You should see Metro logging requests and the app rendering without red screens.
@@ -105,13 +104,13 @@ You should see Metro logging requests and the app rendering without red screens.
   avdmanager create avd -n myEmu -k "system-images;android-35;google_apis;arm64-v8a" --device "pixel_8"  # Apple Silicon
   emulator -avd myEmu
   ```
-- Start the emulator before running `yarn android`; otherwise React Native cannot auto-launch one.
+- Start the emulator before running `npm run android`; otherwise React Native cannot auto-launch one.
 
 ### iOS (macOS only)
 
-- Launch Simulator: `open -a Simulator` or let `yarn ios` start it.
+- Launch Simulator: `open -a Simulator` or let `npm run ios` start it.
 - List devices: `xcrun simctl list devices`.
-- Target a specific simulator: `yarn ios -- --simulator="iPhone 14"` (use any name from the list).
+- Target a specific simulator: `npm run ios -- --simulator="iPhone 14"` (use any name from the list).
 
 ### Local release builds (optional)
 
@@ -120,13 +119,13 @@ You should see Metro logging requests and the app rendering without red screens.
 
 ## Available Scripts
 
-| Command            | Description             |
-| ------------------ | ----------------------- |
-| `yarn start`       | Start Metro bundler     |
-| `yarn ios`         | Run on iOS simulator    |
-| `yarn android`     | Run on Android emulator |
-| `yarn lint`        | Run ESLint              |
-| `yarn type-check`  | Run TypeScript compiler |
-| `yarn test`        | Run Jest tests          |
-| `yarn test:report` | Run tests with coverage |
-| `yarn pod-install` | Install iOS CocoaPods   |
+| Command               | Description             |
+| --------------------- | ----------------------- |
+| `npm start`           | Start Metro bundler     |
+| `npm run ios`         | Run on iOS simulator    |
+| `npm run android`     | Run on Android emulator |
+| `npm run lint`        | Run ESLint              |
+| `npm run type-check`  | Run TypeScript compiler |
+| `npm test`            | Run Jest tests          |
+| `npm run test:report` | Run tests with coverage |
+| `npm run pod-install` | Install iOS CocoaPods   |

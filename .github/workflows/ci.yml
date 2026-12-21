@@ -25,11 +25,12 @@ jobs:
         with:
           filters: |
             code:
+              - '.nvmrc'
               - 'src/**'
               - 'android/**'
               - 'ios/**'
               - 'package.json'
-              - 'yarn.lock'
+              - 'package-lock.json'
               - 'app.json'
               - 'babel.config.js'
               - 'metro.config.js'
@@ -82,17 +83,16 @@ jobs:
         uses: actions/setup-node@v6
         with:
           node-version-file: '.nvmrc'
-          cache: 'yarn'
-          cache-dependency-path: 'yarn.lock'
-
-      - name: Enable Corepack
-        run: corepack enable
+          cache: 'npm'
 
       - name: Install dependencies
-        run: yarn install --immutable
+        run: npm ci
 
       - name: Run lint
-        run: yarn lint
+        run: npm run lint
 
       - name: Run type-check
-        run: yarn type-check
+        run: npm run type-check
+
+      - name: Run tests
+        run: npm test

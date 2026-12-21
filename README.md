@@ -9,14 +9,12 @@ Live demo on Google Play: [Boilerplate](https://play.google.com/store/apps/detai
 ```sh
 git clone git@github.com:jalantechnologies/react-native-template.git
 cd react-native-template
-corepack enable && corepack prepare yarn@3.6.4 --activate  # install yarn command
-gem install bundler    # install bundle command (Ruby required)
-yarn install          # install JS deps
-bundle install        # iOS: Ruby gems
-yarn pod-install      # iOS: install pods
-yarn start            # start Metro (separate tab)
+npm ci                # install JS deps (Node and npm versions in .nvmrc / package.json)
+bundle install        # Ruby gems: CocoaPods and fastlane (Ruby version in .ruby-version)
+npm run pod-install   # iOS: install pods
+npm start             # start Metro (separate tab)
 # create .env (see docs/environment.md for required keys)
-yarn android              # or: yarn ios
+npm run android       # or: npm run ios
 ```
 
 ## Documentation Directory

@@ -18,7 +18,7 @@ Then use `http://localhost:3000` as your API URL.
 ## Metro Bundler Issues
 
 ```sh
-yarn start --reset-cache
+npm start -- --reset-cache
 ```
 
 ## iOS Build Failures
@@ -31,10 +31,11 @@ Paths: [`ios/Podfile`](../ios/Podfile), generated `Pods/`, and `Podfile.lock` in
 
 ## Xcode Beta Compatibility
 
-React Native often lags behind Xcode beta releases. If builds fail, install the latest stable Xcode instead:
+React Native often lags behind Xcode beta releases. If builds fail, install the newest stable Xcode 26.x instead, which is what CI selects:
 
 ```sh
 brew install xcodesorg/made/xcodes
-xcodes install 26.2
-xcodes select 26.2
+xcodes list                 # pick the newest 26.x that isn't a beta
+xcodes install <26.x>
+xcodes select <26.x>
 ```

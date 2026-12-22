@@ -28,7 +28,7 @@ Version numbers in this guide are based on the current `main` branch of this rep
    - macOS: `brew install openjdk@17`
    - Linux: `sudo apt-get install openjdk-17-jdk`
    - Windows: install Temurin 17 or Oracle JDK 17 and set `JAVA_HOME`.
-6. **iOS** (macOS only): the newest stable Xcode 26.x, which is what CI selects. Install via App Store/Developer portal, or `brew install xcodesorg/made/xcodes && xcodes list`, then `xcodes install <26.x> && xcodes select <26.x>`. CocoaPods comes from the [`Gemfile`](../Gemfile) (`bundle install`).
+6. **iOS** (macOS only): Xcode 26.3, the version CI uses. React Native 0.76 doesn't build with Xcode 26.4 or later, and the App Store only offers the newest Xcode, so install 26.3 with `brew install xcodesorg/made/xcodes && xcodes install 26.3 && xcodes select 26.3` (it asks for your Apple ID) or from [Apple's downloads page](https://developer.apple.com/download/all/). Xcode 26.3 runs on macOS 15.6 to 26, so a Mac on macOS 27 can't build the iOS app yet: see [Xcode version](troubleshooting.md#xcode-version). CocoaPods comes from the [`Gemfile`](../Gemfile) (`bundle install`).
 7. **Android**: Install [Android Studio](https://developer.android.com/studio) (SDK + Emulator). Add to your shell rc:
    - macOS:
      ```sh

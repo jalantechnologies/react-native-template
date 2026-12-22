@@ -10,7 +10,7 @@ This document describes the CI/CD pipeline structure and security scanning setup
 | `cd.yml` | PR opened/updated | Preview builds (Android → Firebase, iOS → TestFlight) |
 | `production.yml` | Push to `main` (version bump) | Production builds (Android → Play Store, iOS → App Store) |
 | `permanent_preview.yml` | Push to `main` (version bump) | Permanent preview APK/IPA published as GitHub Release |
-| `version-bump.yml` | PR merged to `main` | Bumps semver, rotates release notes |
+| `version-bump.yml` | Push to `main` from a merged PR | Bumps semver, rotates release notes |
 | `clean.yml` | PR closed | Cleans up Firebase and TestFlight preview builds |
 
 ## Security Scanning

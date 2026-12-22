@@ -46,3 +46,5 @@ const App = () => {
 };
 
 export default App;
+
+// Preview smoke test for #372 (same version code); this pull request is never merged.

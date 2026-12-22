@@ -51,7 +51,7 @@ flowchart TB
 
 ## Automatic Version Bump ([`version-bump.yml`](../.github/workflows/version-bump.yml))
 
-**Trigger:** merged pull requests to `main` (`pull_request_target` on `closed` + `if: merged == true`).
+**Trigger:** the push a merged pull request makes to `main` (`push` on `main`; the workflow looks up the merged PR from the pushed commit and skips its own `github-actions[bot]` commits). GitHub restricts `pull_request_target` on public repositories by default, so the workflow doesn't use it.
 
 **Why bot is required**
 
@@ -69,10 +69,10 @@ flowchart TB
   - `semver: patch` / `semver: minor` / `semver: major`
 - If no semver label exists:
   - Marks bump as skipped in summary.
-  - Does not create a commit.
+  - Resets `docs/release_notes/release_notes.md` to the placeholder, committing `chore: reset release notes template` only when the file changed.
   - Production and permanent preview do not run from this merge.
 - If semver label exists:
-  - Bumps `package.json`.
+  - Bumps the version in `package.json` and `package-lock.json`.
   - Rotates `docs/release_notes/release_notes.md` -> `docs/release_notes/<new_version>.md`.
   - Creates fresh `docs/release_notes/release_notes.md` with template placeholder.
   - Commits `chore: bump version to v<new_version>`.

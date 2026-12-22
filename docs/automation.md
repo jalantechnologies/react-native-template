@@ -18,8 +18,8 @@ Read deeper workflow behavior in [CI](./ci.md) and [CD](./cd.md).
 
 ### Trigger and concurrency
 
-- Trigger: `pull_request_target` on `closed` for `main`.
-- Job condition: only runs when PR is merged (`github.event.pull_request.merged == true`).
+- Trigger: `push` to `main`. GitHub restricts `pull_request_target` on public repositories by default, so the workflow runs on the push a merge makes and looks up the merged PR from the pushed commit.
+- Job condition: skips commits authored by `github-actions[bot]` (its own bump and reset commits) and pushes that no merged PR introduced.
 - Concurrency group: `version-bump-main` to serialize bumps on `main`.
 
 ### Authentication and push identity
@@ -63,7 +63,7 @@ If an outsider forks this repository and wants the same release automation:
   - `semver: major` -> `major`
   - `semver: minor` -> `minor`
   - `semver: patch` -> `patch`
-- If no semver label exists, the job exits with a "Version Bump Skipped" summary and does not push any commit.
+- If no semver label exists, the job resets `docs/release_notes/release_notes.md` to the placeholder (one `chore: reset release notes template` commit, only when the file changed) and exits with a "Version Bump Skipped" summary.
 
 ## Downstream Release Triggering
 

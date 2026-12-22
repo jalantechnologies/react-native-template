@@ -1,7 +1,8 @@
 name: Version Bump
+# GitHub restricts pull_request_target on public repositories by default, so the bump runs on the
+# push a merge makes to main and looks up the merged pull request from the pushed commit.
 on:
-  pull_request_target:
-    types: [closed]
+  push:
     branches: [main]
 
 concurrency:
@@ -9,8 +10,44 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  find_pull_request:
+    # The bump and reset commits this workflow pushes are authored as github-actions[bot]; skipping
+    # them keeps the workflow from triggering itself.
+    if: github.event.head_commit.author.name != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      number: ${{ steps.find.outputs.number }}
+      labels: ${{ steps.find.outputs.labels }}
+    steps:
+      - name: Find the merged pull request
+        id: find
+        uses: actions/github-script@v9
+        with:
+          script: |
+            // GitHub can take a few seconds to link a merge commit to its pull request.
+            for (let attempt = 1; attempt <= 3; attempt += 1) {
+              const { data: pulls } = await github.rest.repos.listPullRequestsAssociatedWithCommit({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                commit_sha: context.sha,
+              });
+              const pull = pulls.find(p => p.merged_at && p.base.ref === process.env.GITHUB_REF_NAME);
+              if (pull) {
+                core.info(`Merged pull request: #${pull.number}`);
+                core.setOutput('number', String(pull.number));
+                core.setOutput('labels', JSON.stringify(pull.labels.map(l => l.name)));
+                return;
+              }
+              if (attempt < 3) await new Promise(resolve => setTimeout(resolve, 5000));
+            }
+            core.info(`No merged pull request introduced ${context.sha}, so there is nothing to bump.`);
+
   bump:
-    if: github.event.pull_request.merged == true
+    needs: find_pull_request
+    if: needs.find_pull_request.outputs.number != ''
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -26,7 +63,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          ref: ${{ github.event.pull_request.base.ref }}
+          ref: ${{ github.ref_name }}
           token: ${{ steps.app-token.outputs.token }}
           
       - name: Setup Node
@@ -37,9 +74,11 @@ jobs:
       - name: Determine version bump
         id: bump
         uses: actions/github-script@v9
+        env:
+          PR_LABELS: ${{ needs.find_pull_request.outputs.labels }}
         with:
           script: |
-            const labels = context.payload.pull_request.labels.map(l => l.name);
+            const labels = JSON.parse(process.env.PR_LABELS);
             console.log('PR Labels:', labels);
             
             let bump = null;
@@ -140,7 +179,7 @@ jobs:
         if: steps.bump.outputs.should_bump == 'true' || steps.reset_notes.outputs.should_push == 'true'
         env:
           GH_APP_TOKEN: ${{ steps.app-token.outputs.token }}
-          TARGET_BRANCH: ${{ github.event.pull_request.base.ref }}
+          TARGET_BRANCH: ${{ github.ref_name }}
         run: |
           if [ -z "$GH_APP_TOKEN" ]; then
             echo "::error::Failed to create GitHub App token."
@@ -182,7 +221,7 @@ jobs:
         if: steps.bump.outputs.should_bump == 'true'
         run: |
           NEW_VERSION="${{ steps.bump_version.outputs.new_version }}"
-          BRANCH="${{ github.event.pull_request.base.ref }}"
+          BRANCH="${{ github.ref_name }}"
           echo "## ✅ Version Bumped Successfully" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "- **New version:** v${NEW_VERSION}" >> $GITHUB_STEP_SUMMARY

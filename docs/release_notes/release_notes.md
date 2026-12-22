@@ -1,1 +1,1 @@
-<enter release notes for the next version here (max 500 chars)>
+Apps made from this template no longer install 11 packages they never used: Reanimated, the drawer navigator, a swipeable list, a link-detection text component, three Babel plugins, dotenv, an ESLint import resolver and two type packages. Installs are smaller, and Reanimated no longer goes into the iOS and Android builds. Nothing changes in the app itself.

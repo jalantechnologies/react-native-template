@@ -19,8 +19,8 @@ Read deeper workflow behavior in [CI](./ci.md) and [CD](./cd.md).
 ### Trigger and concurrency
 
 - Trigger: `push` to `main`. GitHub restricts `pull_request_target` on public repositories by default, so the workflow runs on the push a merge makes and looks up the merged PR from the pushed commit.
-- Job condition: skips commits authored by `github-actions[bot]` (its own bump and reset commits) and pushes that no merged PR introduced.
-- Concurrency group: `version-bump-main` to serialize bumps on `main`.
+- Job condition: skips commits authored by `github-actions[bot]` (its own bump and reset commits). For any other push, the run fails if no merged PR introduced the pushed commit, so a missed bump shows up and can be re-run.
+- Concurrency group: `version-bump-main` to serialize bumps on `main`, with `queue: max` so every pending run waits its turn instead of being cancelled by a newer one.
 
 ### Authentication and push identity
 

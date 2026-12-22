@@ -8,6 +8,7 @@ on:
 concurrency:
   group: version-bump-main
   cancel-in-progress: false
+  queue: max
 
 jobs:
   find_pull_request:
@@ -43,7 +44,7 @@ jobs:
               }
               if (attempt < 3) await new Promise(resolve => setTimeout(resolve, 5000));
             }
-            core.info(`No merged pull request introduced ${context.sha}, so there is nothing to bump.`);
+            core.setFailed(`No merged pull request introduced ${context.sha}.`);
 
   bump:
     needs: find_pull_request

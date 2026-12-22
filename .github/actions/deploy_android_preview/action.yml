@@ -1,5 +1,5 @@
 name: Firebase Preview Deploy
-description: 'Build and deploy the Android app to Firebase App Distribution using Fastlane'
+description: 'Build the Android preview app, upload it to Firebase App Distribution and send it to the tester group'
 
 inputs:
   ANDROID_FIREBASE_PROJECT_NUMBER:
@@ -8,17 +8,26 @@ inputs:
   ANDROID_FIREBASE_APP_ID:
     description: 'Firebase app ID'
     required: true
-  ANDROID_FIREBASE_PROJECT_ID:
-    description: 'Firebase project ID'
-    required: true
-  ANDROID_FIREBASE_APP_PACKAGE:
-    description: 'Firebase app package name'
-    required: true
   ANDROID_FIREBASE_API_KEY:
     description: 'Firebase API key'
     required: true
+  ANDROID_FIREBASE_TESTER_GROUP:
+    description: 'Alias of the Firebase App Distribution tester group that gets each build'
+    required: true
   ANDROID_GCP_JSON_BASE64:
     description: 'GCP JSON key (base64 encoded)'
+    required: true
+  ANDROID_PREVIEW_KEYSTORE_FILE:
+    description: 'Keystore that signs preview builds (base64 encoded)'
+    required: true
+  ANDROID_PREVIEW_KEYSTORE_PASSWORD:
+    description: 'Password of the preview keystore'
+    required: true
+  ANDROID_PREVIEW_KEY_ALIAS:
+    description: 'Alias of the key in the preview keystore'
+    required: true
+  ANDROID_PREVIEW_KEY_PASSWORD:
+    description: 'Password of the key in the preview keystore'
     required: true
   PR_NUMBER:
     description: 'Pull request number'
@@ -26,10 +35,14 @@ inputs:
   PR_TITLE:
     description: 'Pull request title'
     required: true
-  RELEASE_NOTES:
-    description: 'Release notes for the build'
+  COMMIT_SHA:
+    description: 'Commit the build was made from'
     required: true
-    default: ""
+
+outputs:
+  testing_uri:
+    description: 'Link testers open to install this build'
+    value: ${{ steps.deploy.outputs.testing_uri }}
 
 runs:
   using: 'composite'
@@ -61,35 +74,39 @@ runs:
         ruby-version: '.ruby-version'
         bundler-cache: true
 
-    - name: Export Release Notes
-      shell: bash
-      run: |
-        echo "RELEASE_NOTES<<EOF" >> $GITHUB_ENV
-        echo "${{ inputs.RELEASE_NOTES }}" >> $GITHUB_ENV
-        echo "EOF" >> $GITHUB_ENV
-
     - name: Decode and save GCP service account key
       shell: bash
       run: |
         echo "${{ inputs.ANDROID_GCP_JSON_BASE64 }}" | base64 --decode > /tmp/gcp_key.json
         echo "GOOGLE_APPLICATION_CREDENTIALS=/tmp/gcp_key.json" >> $GITHUB_ENV
 
-    - name: Build & Deploy to Firebase App Distribution
-      working-directory: android
-      env:
-        FIREBASE_API_KEY: "${{ inputs.ANDROID_FIREBASE_API_KEY }}"
-        ANDROID_FIREBASE_PROJECT_NUMBER: "${{ inputs.ANDROID_FIREBASE_PROJECT_NUMBER }}"
-        ANDROID_FIREBASE_APP_ID: "${{ inputs.ANDROID_FIREBASE_APP_ID }}"
-        ANDROID_JSON_KEY_FILE: "/tmp/gcp_key.json"
+    - name: Decode the preview keystore
       shell: bash
-      run: |
-        bundle exec fastlane android pr_deploy \
-          pr_number:"${{ inputs.PR_NUMBER }}" \
-          pr_title:"${{ inputs.PR_TITLE }}" \
-          project_number:"${{ inputs.ANDROID_FIREBASE_PROJECT_NUMBER }}" \
-          app_id:"${{ inputs.ANDROID_FIREBASE_APP_ID }}"
+      env:
+        KEYSTORE_BASE64: ${{ inputs.ANDROID_PREVIEW_KEYSTORE_FILE }}
+      run: printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/preview.keystore"
+
+    # Pull request text reaches the lane only through env, so quotes or backticks in a title can't break the step.
+    - name: Build, upload and distribute the preview
+      id: deploy
+      working-directory: android
+      shell: bash
+      env:
+        FIREBASE_API_KEY: ${{ inputs.ANDROID_FIREBASE_API_KEY }}
+        ANDROID_FIREBASE_PROJECT_NUMBER: ${{ inputs.ANDROID_FIREBASE_PROJECT_NUMBER }}
+        ANDROID_FIREBASE_APP_ID: ${{ inputs.ANDROID_FIREBASE_APP_ID }}
+        ANDROID_FIREBASE_TESTER_GROUP: ${{ inputs.ANDROID_FIREBASE_TESTER_GROUP }}
+        ANDROID_JSON_KEY_FILE: /tmp/gcp_key.json
+        ANDROID_PREVIEW_KEYSTORE_FILE: ${{ runner.temp }}/preview.keystore
+        ANDROID_PREVIEW_KEYSTORE_PASSWORD: ${{ inputs.ANDROID_PREVIEW_KEYSTORE_PASSWORD }}
+        ANDROID_PREVIEW_KEY_ALIAS: ${{ inputs.ANDROID_PREVIEW_KEY_ALIAS }}
+        ANDROID_PREVIEW_KEY_PASSWORD: ${{ inputs.ANDROID_PREVIEW_KEY_PASSWORD }}
+        PR_NUMBER: ${{ inputs.PR_NUMBER }}
+        PR_TITLE: ${{ inputs.PR_TITLE }}
+        COMMIT_SHA: ${{ inputs.COMMIT_SHA }}
+      run: bundle exec fastlane android pr_deploy
 
     - name: Cleanup sensitive files
       if: always()
       shell: bash
-      run: rm -f /tmp/gcp_key.json
+      run: rm -f /tmp/gcp_key.json "$RUNNER_TEMP/preview.keystore"

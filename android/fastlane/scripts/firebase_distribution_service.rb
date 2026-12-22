@@ -37,12 +37,16 @@ class FirebaseDistributionService
     UI.message("✅ Authenticated with service account")
   end
 
-  # Builds a debug APK using Gradle with CI-safe options.
-  # Versioning is derived from package.json for preview builds.
+  # Every preview build has the same version code. Android refuses only a lower code than the
+  # installed one, so testers can switch between pull requests' builds in either direction.
+  PREVIEW_VERSION_CODE = 1
+
+  # Builds a release APK of the preview flavor, signed with the preview keystore.
+  # The version name comes from package.json; the version code is PREVIEW_VERSION_CODE.
   # Optimizations:
   # - Daemon disabled (stateless)
   # - Limited workers to reduce memory use
-  def build_apk(pr_number:)
+  def build_apk
     # Read package.json
     package_json_path = File.expand_path("../../../package.json", __dir__)
     UI.user_error!("❌ package.json not found at #{package_json_path}") unless File.exist?(package_json_path)
@@ -51,8 +55,7 @@ class FirebaseDistributionService
     version = package_json["version"]
     UI.user_error!("❌ Version not found in package.json") unless version
 
-    major, minor, patch = version.split('.').map(&:to_i)
-    version_code = (major * 10_000) + (minor * 100) + patch
+    version_code = PREVIEW_VERSION_CODE
 
     ENV["GRADLE_OPTS"] = "-Xmx6g -XX:MaxMetaspaceSize=2g -Dfile.encoding=UTF-8"
 
@@ -68,10 +71,13 @@ class FirebaseDistributionService
 
     Actions::GradleAction.run(
       gradle_path: "./gradlew",
-      task: "assemble#{flavor_task}Debug",
+      task: "assemble#{flavor_task}Release",
       project_dir: File.expand_path("../../", __dir__),
       properties: {
-        "BUNDLE_IN_DEBUG" => "true",
+        "android.injected.signing.store.file" => ENV.fetch("ANDROID_PREVIEW_KEYSTORE_FILE"),
+        "android.injected.signing.store.password" => ENV.fetch("ANDROID_PREVIEW_KEYSTORE_PASSWORD"),
+        "android.injected.signing.key.alias" => ENV.fetch("ANDROID_PREVIEW_KEY_ALIAS"),
+        "android.injected.signing.key.password" => ENV.fetch("ANDROID_PREVIEW_KEY_PASSWORD"),
         # Let Gradle daemon/config cache speed up repeat builds within the job
         "org.gradle.daemon" => "true",
         # Align workers to runner cores to avoid thrash on 2-core GitHub runners
@@ -143,58 +149,81 @@ class FirebaseDistributionService
     UI.user_error!("❌ Timeout waiting for Firebase release")
   end
 
-  # Adds contextual release notes to the given Firebase release.
-  # This embeds PR info and release notes into the release for traceability.
+  # Sets the release notes testers see. The first line, "PR #<number>: <title>", is what
+  # fetch_releases_by_pr_number matches on.
   # @param release_name [String] Firebase release resource name (e.g. projects/*/apps/*/releases/*)
   # @param pr_number [String] Associated pull request number
-  # @param pr_title [String] PR title for extra context
-  # @param release_notes [String] Release notes content from docs/release_notes
-  # @param version_info [Hash] Version info from sync_versions lane (includes :version and :version_code)
-  def add_release_notes(release_name, pr_number, pr_title, release_notes, version_info)
+  # @param pr_title [String] Pull request title
+  # @param commit_sha [String] Commit the build was made from
+  # @param version_info [Hash] Version info from build_apk (includes :version and :version_code)
+  # @return [Hash] The updated release, including its testingUri
+  def add_release_notes(release_name, pr_number:, pr_title:, commit_sha:, version_info:)
     uri = URI("https://firebaseappdistribution.googleapis.com/v1/#{release_name}")
-    
-    # Build comprehensive notes with PR info and release notes
-    notes = if release_notes && !release_notes.strip.empty?
-      <<~NOTES
-        PR ##{pr_number}: #{pr_title}
-        📋 **Release Notes:**
-        #{release_notes.strip}
 
-        ---
-        🔍 **Build Info:**
-        Version: #{version_info[:version]} (Code: #{version_info[:version_code]})
-      NOTES
-    else
-      "PR ##{pr_number}: #{pr_title}\nVersion: #{version_info[:version]} (Code: #{version_info[:version_code]})\nUploaded: #{Time.now.strftime('%Y-%m-%d %H:%M:%S')}"
-    end
+    notes = <<~NOTES.strip
+      #{pr_release_prefix(pr_number)} #{pr_title}
+      Commit: #{commit_sha[0, 7]}
+      Version: #{version_info[:version]} (#{version_info[:version_code]})
+    NOTES
 
     request = Net::HTTP::Patch.new(uri)
     request["Authorization"] = "Bearer #{@access_token}"
     request["Content-Type"] = "application/json"
-    request.body = { releaseNotes: { text: notes.strip } }.to_json
+    request.body = { releaseNotes: { text: notes } }.to_json
 
     response = @http.request(request)
 
     UI.user_error!("❌ Failed to patch release: #{response.code} - #{response.body}") unless response.code.to_i == 200
     UI.message("✅ Release notes added for PR ##{pr_number} (Version: #{version_info[:version]})")
+    JSON.parse(response.body)
   end
 
-  # Fetches all Firebase releases and filters those related to a specific PR.
-  # This powers cleanup logic by scanning notes for PR identifiers.
+  # Sends a release to a tester group, which emails its testers and lists it in App Tester.
+  # @param release_name [String] Firebase release resource name
+  # @param group_alias [String] Alias of the tester group
+  def distribute(release_name, group_alias)
+    uri = URI("https://firebaseappdistribution.googleapis.com/v1/#{release_name}:distribute")
+
+    request = Net::HTTP::Post.new(uri)
+    request["Authorization"] = "Bearer #{@access_token}"
+    request["Content-Type"] = "application/json"
+    request.body = { groupAliases: [group_alias] }.to_json
+
+    response = @http.request(request)
+
+    UI.user_error!("❌ Failed to distribute release: #{response.code} - #{response.body}") unless response.code.to_i == 200
+    UI.message("✅ Release sent to tester group '#{group_alias}'")
+  end
+
+  # Fetches every Firebase release and keeps the ones made for a specific PR: those whose notes
+  # start with "PR #<number>:". The colon keeps PR #35 from matching PR #354.
   # @param pr_number [String] PR number to match in release notes
   # @return [Array<String>] Firebase release resource names
   def fetch_releases_by_pr_number(pr_number)
-    uri = URI("https://firebaseappdistribution.googleapis.com/v1/projects/#{@project_number}/apps/#{@app_id}/releases")
+    prefix = pr_release_prefix(pr_number)
+    names = []
+    page_token = nil
 
-    request = Net::HTTP::Get.new(uri)
-    request["Authorization"] = "Bearer #{@access_token}"
+    loop do
+      uri = URI("https://firebaseappdistribution.googleapis.com/v1/projects/#{@project_number}/apps/#{@app_id}/releases")
+      uri.query = URI.encode_www_form({ pageSize: 100, pageToken: page_token }.compact)
 
-    response = @http.request(request)
-    UI.user_error!("❌ Failed to fetch releases: #{response.code} - #{response.body}") unless response.code.to_i == 200
+      request = Net::HTTP::Get.new(uri)
+      request["Authorization"] = "Bearer #{@access_token}"
 
-    JSON.parse(response.body)["releases"]&.filter_map do |release|
-      release["name"] if release.dig("releaseNotes", "text")&.include?("PR ##{pr_number}")
-    end || []
+      response = @http.request(request)
+      UI.user_error!("❌ Failed to fetch releases: #{response.code} - #{response.body}") unless response.code.to_i == 200
+
+      body = JSON.parse(response.body)
+      (body["releases"] || []).each do |release|
+        names << release["name"] if release.dig("releaseNotes", "text").to_s.start_with?(prefix)
+      end
+
+      page_token = body["nextPageToken"]
+      break if page_token.to_s.empty?
+    end
+
+    names
   end
 
   # Deletes one or more Firebase releases by resource name.
@@ -216,10 +245,14 @@ class FirebaseDistributionService
 
   private
 
-  # Returns the expected debug APK path.
+  def pr_release_prefix(pr_number)
+    "PR ##{pr_number}:"
+  end
+
+  # Returns the expected release APK path.
   def apk_path(flavor)
-    # APK output path follows the flavor name for assemble<Flavor>Debug.
-    File.expand_path("../../app/build/outputs/apk/#{flavor}/debug/app-#{flavor}-debug.apk", __dir__)
+    # APK output path follows the flavor name for assemble<Flavor>Release.
+    File.expand_path("../../app/build/outputs/apk/#{flavor}/release/app-#{flavor}-release.apk", __dir__)
   end
 
   def android_flavor_task_name(flavor)

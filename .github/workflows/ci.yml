@@ -1,11 +1,11 @@
 name: ci
 
+# No paths-ignore here: these jobs are required checks on main, and a workflow skipped by path
+# filters leaves required checks pending. Docs-only pull requests skip at job level instead
+# (doc_only below), which GitHub counts as passed.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
 
 concurrency:
   group: ci-preview-${{ github.event.pull_request.number }}
@@ -16,44 +16,26 @@ jobs:
     name: Detect changed files
     runs-on: ubuntu-latest
     outputs:
-      doc_only: ${{ steps.doc_only.outputs.value }}
+      # Docs-only means every changed file is under docs/ or is markdown.
+      doc_only: ${{ steps.filter.outputs.non_docs == 'false' }}
     steps:
       - uses: actions/checkout@v4
 
+      # With 'every', a file counts only if it matches all of a filter's rules, so non_docs is true
+      # when any changed file is outside docs/ and isn't markdown.
       - id: filter
         uses: dorny/paths-filter@v4
         with:
+          predicate-quantifier: 'every'
           filters: |
-            code:
-              - '.nvmrc'
-              - 'src/**'
-              - 'android/**'
-              - 'ios/**'
-              - 'package.json'
-              - 'package-lock.json'
-              - 'app.json'
-              - 'babel.config.js'
-              - 'metro.config.js'
-              - 'tsconfig.json'
-              - 'index.js'
-              - '.eslintrc.js'
-              - 'jest.config.js'
-              - 'jest.setup.js'
-            docs:
-              - 'docs/**'
-              - '**/*.md'
-
-      - id: doc_only
-        run: |
-          if [[ "${{ steps.filter.outputs.docs }}" == "true" && "${{ steps.filter.outputs.code }}" != "true" ]]; then
-            echo "value=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "value=false" >> "$GITHUB_OUTPUT"
-          fi
+            non_docs:
+              - '**'
+              - '!docs/**'
+              - '!**/*.md'
 
   sonarqube:
     needs: changes
-    if: github.event.pull_request.state == 'open' && github.event.pull_request.draft == false && needs.changes.outputs.doc_only == 'false'
+    if: ${{ !cancelled() && github.event.pull_request.state == 'open' && github.event.pull_request.draft == false && needs.changes.outputs.doc_only != 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -76,7 +58,7 @@ jobs:
 
   lint:
     needs: changes
-    if: github.event.pull_request.state == 'open' && github.event.pull_request.draft == false && needs.changes.outputs.doc_only == 'false'
+    if: ${{ !cancelled() && github.event.pull_request.state == 'open' && github.event.pull_request.draft == false && needs.changes.outputs.doc_only != 'true' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -99,3 +81,23 @@ jobs:
 
       - name: Run tests
         run: npm test
+
+  scan:
+    needs: changes
+    if: ${{ !cancelled() && github.event.pull_request.state == 'open' && github.event.pull_request.draft == false && needs.changes.outputs.doc_only != 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Run mobile security scan
+        uses: ./.github/actions/mobile-scan
+
+      - name: Failure summary
+        if: failure()
+        run: |
+          {
+            echo "## ❌ Security Scan Failed"
+            echo ""
+            echo "Trivy found HIGH or CRITICAL vulnerabilities in source/dependencies. Upgrade the package, or add the CVE to \`.trivyignore\` with a reason."
+          } >> "$GITHUB_STEP_SUMMARY"

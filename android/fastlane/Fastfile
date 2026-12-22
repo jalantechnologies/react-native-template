@@ -136,19 +136,18 @@ platform :android do
     UI.message("✅ Preview APK ready at #{output_directory}")
   end
 
-  desc "Deploy APK to Firebase App Distribution (PR Preview)"
-  lane :pr_deploy do |options|
-    # Load the deploy script
+  desc "Build the preview APK and send it to the Firebase tester group (PR Preview)"
+  lane :pr_deploy do
     load './scripts/firebase_pr_deploy.rb'
     firebase_pr_deploy(
-      pr_number: options[:pr_number],
-      pr_title: options[:pr_title],
-      project_number: options[:project_number],
-      app_id: options[:app_id],
-      service_account_path: "/tmp/gcp_key.json",
-      release_notes: ENV["RELEASE_NOTES"] 
+      pr_number: ENV.fetch("PR_NUMBER"),
+      pr_title: ENV.fetch("PR_TITLE"),
+      commit_sha: ENV.fetch("COMMIT_SHA"),
+      project_number: ENV.fetch("ANDROID_FIREBASE_PROJECT_NUMBER"),
+      app_id: ENV.fetch("ANDROID_FIREBASE_APP_ID"),
+      tester_group: ENV.fetch("ANDROID_FIREBASE_TESTER_GROUP"),
+      service_account_path: "/tmp/gcp_key.json"
     )
-
   end
 
   desc "Clean up Firebase App Distribution releases for closed PR"

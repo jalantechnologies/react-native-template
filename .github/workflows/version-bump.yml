@@ -22,6 +22,7 @@ jobs:
     outputs:
       number: ${{ steps.find.outputs.number }}
       labels: ${{ steps.find.outputs.labels }}
+      title: ${{ steps.find.outputs.title }}
     steps:
       - name: Find the merged pull request
         id: find
@@ -40,6 +41,7 @@ jobs:
                 core.info(`Merged pull request: #${pull.number}`);
                 core.setOutput('number', String(pull.number));
                 core.setOutput('labels', JSON.stringify(pull.labels.map(l => l.name)));
+                core.setOutput('title', pull.title);
                 return;
               }
               if (attempt < 3) await new Promise(resolve => setTimeout(resolve, 5000));
@@ -105,8 +107,12 @@ jobs:
           echo "new_version=$NEW_VERSION" >> $GITHUB_OUTPUT
           echo "New version: $NEW_VERSION"
           
+      # Pull requests no longer have to fill in release_notes.md, so when nothing but the
+      # placeholder is in it the merged pull request's title becomes the version's notes.
       - name: Rotate release notes
         if: steps.bump.outputs.should_bump == 'true'
+        env:
+          PR_TITLE: ${{ needs.find_pull_request.outputs.title }}
         run: |
           NEW_VERSION="${{ steps.bump_version.outputs.new_version }}"
           NOTES_FILE="docs/release_notes/release_notes.md"
@@ -122,20 +128,15 @@ jobs:
             exit 1
           fi
           
-          CONTENT=$(cat "$NOTES_FILE")
-          STRIPPED_CONTENT=$(printf "%s" "$CONTENT" | tr -d '[:space:]')
-          if [ -z "$STRIPPED_CONTENT" ]; then
-            echo "::error::Release notes file contains only whitespace"
-            exit 1
+          # Notes written above a leftover placeholder line are kept, without that line.
+          NOTES=$(grep -vE "$PLACEHOLDER_PATTERN" "$NOTES_FILE" || true)
+          if [ -z "$(printf '%s' "$NOTES" | tr -d '[:space:]')" ]; then
+            echo "Release notes file is empty or only the placeholder; using the pull request title."
+            printf '%s\n' "$PR_TITLE" > "$VERSIONED_NOTES"
+          else
+            printf '%s\n' "$NOTES" > "$VERSIONED_NOTES"
           fi
 
-          if printf "%s" "$CONTENT" | grep -qE "$PLACEHOLDER_PATTERN"; then
-            echo "::error::Release notes still contain placeholder text"
-            exit 1
-          fi
-          
-          mv "$NOTES_FILE" "$VERSIONED_NOTES"
-          
           cat <<'EOF' > "$NOTES_FILE"
           <enter release notes for the next version here (max 500 chars)>
           EOF

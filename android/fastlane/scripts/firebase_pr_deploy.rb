@@ -1,51 +1,56 @@
 require_relative './firebase_distribution_service'
 
-# Generates a preview build for a pull request and uploads it to Firebase App Distribution.
+# Builds the preview app for a pull request, uploads it to Firebase App Distribution and sends it
+# to the tester group.
 #
-# This supports QA and review workflows by automating the process of building an APK,
-# uploading it to Firebase, and attaching metadata to identify it with a specific PR.
+# Each release's notes start with "PR #<number>: <title>", which is how later pushes and the
+# cleanup on close find the pull request's releases. The pull request's older releases are deleted
+# only after the new one is out, so a failed build leaves the previous preview installable, and
+# that delete is best effort: the new build is already with testers, and the cleanup on close
+# removes anything left over.
 #
-# Releases are tagged with PR metadata (number, title) and release notes so they can be
-# surfaced contextually, and later cleaned up automatically when the PR is closed or merged.
-#
-# @param pr_number [String] The pull request number (used in release notes and cleanup)
-# @param pr_title [String] The pull request title (used in release notes for context)
+# @param pr_number [String] The pull request number
+# @param pr_title [String] The pull request title
+# @param commit_sha [String] The commit the build was made from
 # @param project_number [String] Firebase project number
 # @param app_id [String] Firebase app ID
+# @param tester_group [String] Alias of the tester group that gets the release
 # @param service_account_path [String] Path to the GCP service account JSON key
-# @param release_notes_file [String] Path to file containing release notes (optional)
-def firebase_pr_deploy(pr_number:, pr_title:, project_number:, app_id:, service_account_path:, release_notes: "")
+def firebase_pr_deploy(pr_number:, pr_title:, commit_sha:, project_number:, app_id:, tester_group:, service_account_path:)
   firebase = FirebaseDistributionService.new(
     project_number: project_number,
     app_id: app_id,
     service_account_path: service_account_path
   )
-  
-  # Cleanup old builds for specific PR before creating a new one
-  old_releases = firebase.fetch_releases_by_pr_number(pr_number)
-  unless old_releases.empty?
-    UI.message("🧹 Cleaning up old releases for PR ##{pr_number} before uploading a new one...")
-    firebase.delete_releases(old_releases)
-  end
-  
-  # Build the new APK with unique version code (returns version code)
-  version_info = firebase.build_apk(pr_number: pr_number)
-  
-  apk_path = version_info[:apk_path]
-  UI.user_error!("❌ APK file not found at #{apk_path}") unless File.exist?(apk_path)
-  
-  # Read release notes if provided
-  if release_notes && !release_notes.strip.empty?
-    UI.message("📖 Loaded release notes from workflow input")
-  else
-    UI.message("⚠️ No release notes provided")
-  end
 
-  
-  # Upload and process
-  operation_name = firebase.upload_apk(apk_path)
+  old_releases = firebase.fetch_releases_by_pr_number(pr_number)
+
+  version_info = firebase.build_apk
+  operation_name = firebase.upload_apk(version_info[:apk_path])
   release_name = firebase.poll_for_release(operation_name)
-  
-  # Add PR metadata and release notes
-  firebase.add_release_notes(release_name, pr_number, pr_title, release_notes, version_info)
+  # Firebase returns the existing release when it already has this exact binary (a re-run, or a push
+  # that didn't change the app), and that release must not be deleted as one of the older ones.
+  old_releases -= [release_name]
+  release = firebase.add_release_notes(
+    release_name,
+    pr_number: pr_number,
+    pr_title: pr_title,
+    commit_sha: commit_sha,
+    version_info: version_info
+  )
+  firebase.distribute(release_name, tester_group)
+
+  testing_uri = release.fetch("testingUri")
+  UI.success("✅ Testers can install the preview from #{testing_uri}")
+  output_path = ENV["GITHUB_OUTPUT"]
+  File.write(output_path, "testing_uri=#{testing_uri}\n", mode: "a") if output_path
+
+  return if old_releases.empty?
+
+  UI.message("🧹 Deleting #{old_releases.size} earlier release(s) for PR ##{pr_number}...")
+  begin
+    firebase.delete_releases(old_releases)
+  rescue StandardError => e
+    UI.important("⚠️ Couldn't delete the earlier release(s) for PR ##{pr_number}: #{e.message}")
+  end
 end

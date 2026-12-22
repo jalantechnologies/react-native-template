@@ -6,8 +6,8 @@ This document describes the CI/CD pipeline structure and security scanning setup
 
 | Workflow | Trigger | Purpose |
 |---|---|---|
-| `ci.yml` | PR opened/updated | Linting, type checking, tests, SonarQube |
-| `cd.yml` | PR opened/updated | Preview builds (Android → Firebase, iOS → TestFlight) |
+| `ci.yml` | PR opened/updated | Linting, type checking, tests, SonarQube, security scan |
+| `cd.yml` | PR opened/updated, app code changed | Preview builds (Android → Firebase tester group, iOS → TestFlight) |
 | `production.yml` | Push to `main` (version bump) | Production builds (Android → Play Store, iOS → App Store) |
 | `permanent_preview.yml` | Push to `main` (version bump) | Permanent preview APK/IPA published as GitHub Release |
 | `version-bump.yml` | Push to `main` from a merged PR | Bumps semver, rotates release notes |
@@ -15,7 +15,9 @@ This document describes the CI/CD pipeline structure and security scanning setup
 
 ## Security Scanning
 
-Every deployment workflow runs a security scan **before** the build and upload steps. Deployment is blocked if any **HIGH** or **CRITICAL** vulnerability is found.
+Every pull request gets a security scan as its own `scan` check in `ci.yml`, separate from the pull request's preview build. The production and permanent preview workflows also scan **before** their build and upload steps.
+
+**For now the scan reports but doesn't fail.** Trivy runs without `exit-code`, so it exits 0 and lists any **HIGH** or **CRITICAL** findings in the step's log as a table. The repository still has fixable findings in its lock files. Once they are fixed, [#374](https://github.com/jalantechnologies/react-native-template/issues/374) turns failure on and makes `scan` a required check.
 
 ### Composite Action: `mobile-scan`
 
@@ -40,7 +42,7 @@ Outputs:
 - Scan type: `fs` (filesystem — source code and dependencies)
 - Severity threshold: `HIGH,CRITICAL`
 - Unfixed vulnerabilities: ignored (`ignore-unfixed: true`)
-- Runs on every deployment workflow, always
+- Runs on every pull request (`ci.yml`) and before every production or permanent preview deployment
 
 **To suppress a false positive**, add the CVE ID to `.trivyignore` at the repo root with a comment explaining the reason and review date:
 
@@ -66,7 +68,9 @@ CVE-2025-12345
 
 ### Scan Job Placement
 
-In each workflow the scan jobs run after `release_notes_check` and before the build/deploy jobs:
+On pull requests, `scan` runs in `ci.yml` next to `lint` and `sonarqube`, separate from the preview builds in `cd.yml`.
+
+In `production.yml` and `permanent_preview.yml` the scan jobs run after `release_notes_check` and before the build/deploy jobs:
 
 ```
 release_notes_check
@@ -94,8 +98,11 @@ If a scan job fails:
 | `DOPPLER_PRODUCTION_TOKEN` | production.yml | Doppler token for production environment |
 | `ANDROID_GCP_JSON_BASE64` | deploy_android_preview | GCP service account for Firebase |
 | `ANDROID_FIREBASE_*` | deploy_android_preview | Firebase project credentials |
+| `ANDROID_PREVIEW_KEYSTORE_FILE`, `ANDROID_PREVIEW_KEYSTORE_PASSWORD`, `ANDROID_PREVIEW_KEY_PASSWORD` | deploy_android_preview | Keystore that signs pull request preview builds (never in Doppler) |
 | `GPLAY_SERVICE_ACCOUNT_KEY_JSON` | deploy_android_production | Google Play service account |
 | `ANDROID_KEYSTORE_*` | deploy_android_production, permanent_preview_android | Android signing keystore |
 | `IOS_MATCH_*` | deploy_ios_* | Fastlane Match certificates |
 | `IOS_APP_STORE_*` | deploy_ios_* | App Store Connect API credentials |
 | `OSTORLAB_API_KEY` | mobile-scan | Ostorlab API key for binary scanning |
+
+The Android preview also reads two repository variables: `ANDROID_FIREBASE_TESTER_GROUP`, the alias of the Firebase App Distribution tester group that gets each build, and `ANDROID_PREVIEW_KEY_ALIAS`, the key's alias in the preview keystore.

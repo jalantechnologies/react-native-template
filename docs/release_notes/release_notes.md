@@ -1,1 +1,1 @@
-<enter release notes for the next version here (max 500 chars)>
+Laptops and every CI job now use the same tools: Node 26.15.1 with npm 11.21.3 (npm replaces Yarn, so install with npm ci), Ruby 3.4.13 with one Gemfile at the root for CocoaPods and fastlane, and Xcode 26.3. iOS permanent preview builds move from Xcode 16.2 to Xcode 26.3, like the other iOS builds. CI also runs the Jest tests.

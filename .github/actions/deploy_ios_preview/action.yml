@@ -49,29 +49,18 @@ runs:
       with:
         ruby-version: '.ruby-version'
         bundler-cache: true
-        working-directory: ios
 
-    - name: Select Xcode 26.2
-      run: |
-        sudo xcode-select -s /Applications/Xcode_26.2.app
-        export DEVELOPER_DIR="/Applications/Xcode_26.2.app/Contents/Developer"
-        xcode-select -p
-        xcodebuild -version
-      shell: bash
+    - name: Select Xcode
+      uses: ./.github/actions/select_xcode
 
     - name: Set Node Version
       uses: actions/setup-node@v6
       with:
         node-version-file: .nvmrc
-        cache: 'yarn'
-        cache-dependency-path: 'yarn.lock'
-
-    - name: Enable Corepack
-      run: corepack enable
-      shell: bash
+        cache: 'npm'
 
     - name: Install dependencies
-      run: yarn install --immutable
+      run: npm ci
       shell: bash
 
     - name: Cache CocoaPods
@@ -101,7 +90,7 @@ runs:
       uses: actions/cache@v5
       with:
         path: ~/Library/Developer/Xcode/DerivedData
-        key: ${{ runner.os }}-derived-${{ hashFiles('ios/Podfile.lock', 'yarn.lock') }}
+        key: ${{ runner.os }}-derived-${{ hashFiles('ios/Podfile.lock', 'package-lock.json') }}
         restore-keys: |
           ${{ runner.os }}-derived-
 

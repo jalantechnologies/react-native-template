@@ -38,16 +38,11 @@ runs:
       uses: actions/setup-node@v6
       with:
         node-version-file: '.nvmrc'
-        cache: 'yarn'
-        cache-dependency-path: 'yarn.lock'
-
-    - name: Enable Corepack
-      shell: bash
-      run: corepack enable
+        cache: 'npm'
 
     - name: Install dependencies
       shell: bash
-      run: yarn install --immutable
+      run: npm ci
 
     - name: Set up Java 17
       uses: actions/setup-java@v5
@@ -63,10 +58,8 @@ runs:
     - name: Set up Ruby
       uses: ruby/setup-ruby@v1
       with:
-        ruby-version: '3.1'
-
-    - name: Set up Fastlane
-      uses: ./.github/actions/setup-fastlane
+        ruby-version: '.ruby-version'
+        bundler-cache: true
 
     - name: Export Release Notes
       shell: bash

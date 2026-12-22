@@ -32,7 +32,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v6
         with:
-          node-version: '22'
+          node-version-file: '.nvmrc'
           
       - name: Determine version bump
         id: bump
@@ -59,8 +59,6 @@ jobs:
       - name: Bump version
         if: steps.bump.outputs.should_bump == 'true'
         id: bump_version
-        env:
-          npm_config_package_lock: "false"
         run: |
           npm version ${{ steps.bump.outputs.type }} --no-git-tag-version
           NEW_VERSION=$(node -p "require('./package.json').version")
@@ -102,7 +100,7 @@ jobs:
           <enter release notes for the next version here (max 500 chars)>
           EOF
           
-          git add package.json "$VERSIONED_NOTES" "$NOTES_FILE"
+          git add package.json package-lock.json "$VERSIONED_NOTES" "$NOTES_FILE"
           git commit -m "chore: bump version to v${NEW_VERSION}"
 
       - name: Reset release notes template (no semver label)

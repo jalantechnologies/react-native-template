@@ -8,7 +8,7 @@ GitHub Actions runs fast, parallel checks on every pull request to keep the code
 
 [`ci.yml`](../.github/workflows/ci.yml) contains two independent jobs that run in parallel:
 
-- **ci/lint** — ESLint validation on the source.
+- **ci/lint** — ESLint, TypeScript type-check and Jest tests.
 - **ci/sonarqube** — SonarQube code-quality analysis for PRs.
 
 ## PR Titles & Auto-Labeling
@@ -64,9 +64,9 @@ Lint and quality jobs execute on macOS so iOS dependencies are available while k
 ## Run Locally (parity)
 
 ```sh
-yarn lint
-yarn type-check
-yarn test          # or yarn test:report for coverage
+npm run lint
+npm run type-check
+npm test           # or npm run test:report for coverage
 ```
 
 ## Common Failures

@@ -81,7 +81,7 @@ Navigation is defined in `navigators/`; screens consume contexts/hooks and call 
 - **Navigation params:** Type your route params; avoid `any`.
 - **Styles:** Follow existing pattern (StyleSheet/styled utilities as used in repo).
 - **i18n:** No hardcoded user-facing strings; add to `src/translations/`.
-- **Lint/type:** Run `yarn lint` and `yarn type-check` before PRs.
+- **Lint/type:** Run `npm run lint`, `npm run type-check` and `npm test` before PRs.
 
 ## Review & PR Expectations
 

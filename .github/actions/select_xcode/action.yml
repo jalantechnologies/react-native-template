@@ -1,0 +1,9 @@
+name: Select Xcode
+description: Selects Xcode 26.3 on the macOS runner
+runs:
+  using: composite
+  steps:
+    - name: Select Xcode 26.3
+      uses: maxim-lobanov/setup-xcode@v1
+      with:
+        xcode-version: '26.3'

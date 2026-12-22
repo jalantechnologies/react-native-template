@@ -21,7 +21,7 @@ Use these steps to rebrand the template for your product.
 - Rename [`ios/Boilerplate`](../ios/Boilerplate) folder to your app name.
 - Update targets in [`ios/Podfile`](../ios/Podfile).
 - Update `CFBundleDisplayName` in [`ios/Boilerplate/Info.plist`](../ios/Boilerplate/Info.plist).
-- Run `yarn pod-install` after changes.
+- Run `npm run pod-install` after changes.
 
 ## CI/CD Metadata
 

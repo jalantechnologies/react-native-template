@@ -6,7 +6,7 @@ This document describes the CI/CD pipeline structure and security scanning setup
 
 | Workflow | Trigger | Purpose |
 |---|---|---|
-| `ci.yml` | PR opened/updated | Linting, type checking, SonarQube |
+| `ci.yml` | PR opened/updated | Linting, type checking, tests, SonarQube |
 | `cd.yml` | PR opened/updated | Preview builds (Android → Firebase, iOS → TestFlight) |
 | `production.yml` | Push to `main` (version bump) | Production builds (Android → Play Store, iOS → App Store) |
 | `permanent_preview.yml` | Push to `main` (version bump) | Permanent preview APK/IPA published as GitHub Release |

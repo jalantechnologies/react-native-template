@@ -58,16 +58,17 @@ const colors = {
   },
 };
 
+// Android draws only regular or bold when a font family is named, so these styles name none.
 const fonts = configureFonts({
   config: {
-    headlineLarge: { fontSize: 28, lineHeight: 32, fontWeight: '600' },
-    headlineMedium: { fontSize: 26, lineHeight: 32, fontWeight: '600' },
-    headlineSmall: { fontSize: 24, lineHeight: 28, fontWeight: 'bold' },
-    titleLarge: { fontSize: 20, lineHeight: 24, fontWeight: '600' },
-    titleMedium: { fontSize: 18, lineHeight: 22, fontWeight: '500', letterSpacing: 0 },
-    bodyLarge: { fontSize: 20, lineHeight: 24, fontWeight: '500', letterSpacing: 0 },
-    bodyMedium: { fontSize: 16, lineHeight: 20, fontWeight: '500', letterSpacing: 0 },
-    labelLarge: { fontSize: 16, lineHeight: 22, fontWeight: '400', letterSpacing: 0 },
+    headlineLarge: { fontFamily: undefined, fontSize: 28, lineHeight: 32, fontWeight: '600' },
+    headlineMedium: { fontFamily: undefined, fontSize: 26, lineHeight: 32, fontWeight: '600' },
+    headlineSmall: { fontFamily: undefined, fontSize: 24, lineHeight: 28, fontWeight: 'bold' },
+    titleLarge: { fontFamily: undefined, fontSize: 20, lineHeight: 24, fontWeight: '600' },
+    titleMedium: { fontFamily: undefined, fontSize: 18, lineHeight: 22, fontWeight: '500', letterSpacing: 0 },
+    bodyLarge: { fontFamily: undefined, fontSize: 20, lineHeight: 24, fontWeight: '500', letterSpacing: 0 },
+    bodyMedium: { fontFamily: undefined, fontSize: 16, lineHeight: 20, fontWeight: '500', letterSpacing: 0 },
+    labelLarge: { fontFamily: undefined, fontSize: 16, lineHeight: 22, fontWeight: '400', letterSpacing: 0 },
   },
 });
 

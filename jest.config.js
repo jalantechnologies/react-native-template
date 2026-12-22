@@ -7,6 +7,7 @@ module.exports = {
   ],
   transform: {
     '^.+\\.[tj]sx?$': 'babel-jest',
+    '^.+\\.ttf$': require.resolve('react-native/jest/assetFileTransformer.js'),
   },
   transformIgnorePatterns: [
     'node_modules/(?!(jest-)?react-native|@react-native|@react-native-community|@react-navigation)',

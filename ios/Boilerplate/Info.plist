@@ -52,5 +52,10 @@
 	<false/>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>UIAppFonts</key>
+	<array>
+		<string>MaterialDesignIcons.ttf</string>
+		<string>RNVectorIconsMaterialDesignIcons_RNVectorIconsMaterialDesignIcons.bundle/fonts/MaterialDesignIcons.ttf</string>
+	</array>
 </dict>
 </plist>

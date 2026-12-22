@@ -37,9 +37,12 @@ class FirebaseDistributionService
     UI.message("✅ Authenticated with service account")
   end
 
+  # Every preview build has the same version code. Android refuses only a lower code than the
+  # installed one, so testers can switch between pull requests' builds in either direction.
+  PREVIEW_VERSION_CODE = 1
+
   # Builds a release APK of the preview flavor, signed with the preview keystore.
-  # The version name comes from package.json. The version code is the build time, so any
-  # pull request's build installs over another without Android treating it as a downgrade.
+  # The version name comes from package.json; the version code is PREVIEW_VERSION_CODE.
   # Optimizations:
   # - Daemon disabled (stateless)
   # - Limited workers to reduce memory use
@@ -52,7 +55,7 @@ class FirebaseDistributionService
     version = package_json["version"]
     UI.user_error!("❌ Version not found in package.json") unless version
 
-    version_code = Time.now.to_i
+    version_code = PREVIEW_VERSION_CODE
 
     ENV["GRADLE_OPTS"] = "-Xmx6g -XX:MaxMetaspaceSize=2g -Dfile.encoding=UTF-8"
 

@@ -5,7 +5,9 @@ require_relative './firebase_distribution_service'
 #
 # Each release's notes start with "PR #<number>: <title>", which is how later pushes and the
 # cleanup on close find the pull request's releases. The pull request's older releases are deleted
-# only after the new one is out, so a failed build leaves the previous preview installable.
+# only after the new one is out, so a failed build leaves the previous preview installable, and
+# that delete is best effort: the new build is already with testers, and the cleanup on close
+# removes anything left over.
 #
 # @param pr_number [String] The pull request number
 # @param pr_title [String] The pull request title
@@ -26,6 +28,9 @@ def firebase_pr_deploy(pr_number:, pr_title:, commit_sha:, project_number:, app_
   version_info = firebase.build_apk
   operation_name = firebase.upload_apk(version_info[:apk_path])
   release_name = firebase.poll_for_release(operation_name)
+  # Firebase returns the existing release when it already has this exact binary (a re-run, or a push
+  # that didn't change the app), and that release must not be deleted as one of the older ones.
+  old_releases -= [release_name]
   release = firebase.add_release_notes(
     release_name,
     pr_number: pr_number,
@@ -35,13 +40,17 @@ def firebase_pr_deploy(pr_number:, pr_title:, commit_sha:, project_number:, app_
   )
   firebase.distribute(release_name, tester_group)
 
-  unless old_releases.empty?
-    UI.message("🧹 Deleting #{old_releases.size} earlier release(s) for PR ##{pr_number}...")
-    firebase.delete_releases(old_releases)
-  end
-
   testing_uri = release.fetch("testingUri")
   UI.success("✅ Testers can install the preview from #{testing_uri}")
   output_path = ENV["GITHUB_OUTPUT"]
   File.write(output_path, "testing_uri=#{testing_uri}\n", mode: "a") if output_path
+
+  return if old_releases.empty?
+
+  UI.message("🧹 Deleting #{old_releases.size} earlier release(s) for PR ##{pr_number}...")
+  begin
+    firebase.delete_releases(old_releases)
+  rescue StandardError => e
+    UI.important("⚠️ Couldn't delete the earlier release(s) for PR ##{pr_number}: #{e.message}")
+  end
 end

@@ -29,7 +29,7 @@ runs:
       continue-on-error: true
       with:
         scan-type: 'fs'
-        format: 'github'
+        format: 'table'
         severity: 'HIGH,CRITICAL'
         ignore-unfixed: true
 

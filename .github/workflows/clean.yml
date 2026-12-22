@@ -4,9 +4,10 @@ on:
   pull_request:
     types: [closed]
 
-# Prevent multiple cleanup runs for same PR number
+# Same group as the pull request's cd.yml runs: cleanup waits for a preview build that's still running,
+# so the release that build uploads is deleted too instead of being left behind.
 concurrency:
-  group: cleanup-${{ github.event.pull_request.number }}
+  group: cd-preview-${{ github.event.pull_request.number }}
   cancel-in-progress: false
 
 jobs:

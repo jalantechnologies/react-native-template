@@ -37,7 +37,7 @@ flowchart TB
 - Environment injection: Doppler secrets write environment-specific `.env` values for preview builds.
 - Android preview build (Firebase App Distribution):
   - Builds a release APK of `ANDROID_PREVIEW_FLAVOR` (default `preview`), so the `.preview` package installs alongside production, signed with the preview keystore (`ANDROID_PREVIEW_KEYSTORE_*` secrets).
-  - Takes `versionName` from [`package.json`](../package.json). `versionCode` is the build time, so any pull request's build installs over another without counting as a downgrade.
+  - Takes `versionName` from [`package.json`](../package.json). Every preview has `versionCode` 1: Android refuses only a lower code than the installed one, so testers can switch between pull requests' builds in either direction.
   - Uploads the APK, sets the tester notes (`PR #<number>: <title>`, the commit and the version) and sends the release to the tester group in the `ANDROID_FIREBASE_TESTER_GROUP` repository variable. Testers in that group get an email and see the build in the App Tester app.
   - Deletes the pull request's earlier releases once the new one is out, and comments on the pull request with the release's install link.
   - On close, `clean.yml` deletes the pull request's releases: those whose notes start with `PR #<number>:`.

@@ -6,10 +6,11 @@ GitHub Actions runs fast, parallel checks on every pull request to keep the code
 
 ## Workflows & Jobs
 
-[`ci.yml`](../.github/workflows/ci.yml) contains two independent jobs that run in parallel:
+[`ci.yml`](../.github/workflows/ci.yml) contains three independent jobs that run in parallel, skipped only when every changed file is under `docs/` or is markdown:
 
-- **ci/lint** — ESLint, TypeScript type-check and Jest tests.
-- **ci/sonarqube** — SonarQube code-quality analysis for PRs.
+- **ci/lint**: ESLint, TypeScript type-check and Jest tests.
+- **ci/sonarqube**: SonarQube code-quality analysis for PRs.
+- **ci/scan**: Trivy scan of source and dependencies for HIGH and CRITICAL vulnerabilities. It reports findings in its log but doesn't fail yet ([#374](https://github.com/jalantechnologies/react-native-template/issues/374)).
 
 ## PR Titles & Auto-Labeling
 
@@ -50,8 +51,10 @@ flowchart LR
   PR[Pull Request opened or updated] --> CI[ci.yml]
   CI --> LINT[ci/lint]
   CI --> SONAR[ci/sonarqube]
+  CI --> SCAN[ci/scan]
   LINT --> RESULT{All checks pass?}
   SONAR --> RESULT
+  SCAN --> RESULT
   RESULT -->|Yes| READY[PR ready for review or merge]
   RESULT -->|No| FIX[Fix issues and re-run]
   FIX --> PR

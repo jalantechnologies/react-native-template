@@ -107,8 +107,8 @@ jobs:
           echo "new_version=$NEW_VERSION" >> $GITHUB_OUTPUT
           echo "New version: $NEW_VERSION"
           
-      # Pull requests no longer have to fill in release_notes.md, so when it still holds the
-      # placeholder the merged pull request's title becomes the version's notes.
+      # Pull requests no longer have to fill in release_notes.md, so when nothing but the
+      # placeholder is in it the merged pull request's title becomes the version's notes.
       - name: Rotate release notes
         if: steps.bump.outputs.should_bump == 'true'
         env:
@@ -128,13 +128,13 @@ jobs:
             exit 1
           fi
           
-          CONTENT=$(cat "$NOTES_FILE")
-          STRIPPED_CONTENT=$(printf "%s" "$CONTENT" | tr -d '[:space:]')
-          if [ -z "$STRIPPED_CONTENT" ] || printf "%s" "$CONTENT" | grep -qE "$PLACEHOLDER_PATTERN"; then
-            echo "Release notes file is empty or still the placeholder; using the pull request title."
+          # Notes written above a leftover placeholder line are kept, without that line.
+          NOTES=$(grep -vE "$PLACEHOLDER_PATTERN" "$NOTES_FILE" || true)
+          if [ -z "$(printf '%s' "$NOTES" | tr -d '[:space:]')" ]; then
+            echo "Release notes file is empty or only the placeholder; using the pull request title."
             printf '%s\n' "$PR_TITLE" > "$VERSIONED_NOTES"
           else
-            mv "$NOTES_FILE" "$VERSIONED_NOTES"
+            printf '%s\n' "$NOTES" > "$VERSIONED_NOTES"
           fi
 
           cat <<'EOF' > "$NOTES_FILE"

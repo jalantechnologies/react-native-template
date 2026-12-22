@@ -15,7 +15,9 @@ This document describes the CI/CD pipeline structure and security scanning setup
 
 ## Security Scanning
 
-Every pull request gets a security scan as its own `scan` check in `ci.yml`, which fails on any **HIGH** or **CRITICAL** vulnerability; it doesn't hold up the pull request's preview build. The production and permanent preview workflows still scan **before** their build and upload steps, and block the deployment on a finding.
+Every pull request gets a security scan as its own `scan` check in `ci.yml`, separate from the pull request's preview build. The production and permanent preview workflows also scan **before** their build and upload steps.
+
+**For now the scan reports but doesn't fail.** Trivy runs without `exit-code`, so it exits 0 and lists any **HIGH** or **CRITICAL** findings in the step's log as a table. The repository still has fixable findings in its lock files. Once they are fixed, [#374](https://github.com/jalantechnologies/react-native-template/issues/374) turns failure on and makes `scan` a required check.
 
 ### Composite Action: `mobile-scan`
 
@@ -97,10 +99,10 @@ If a scan job fails:
 | `ANDROID_GCP_JSON_BASE64` | deploy_android_preview | GCP service account for Firebase |
 | `ANDROID_FIREBASE_*` | deploy_android_preview | Firebase project credentials |
 | `ANDROID_PREVIEW_KEYSTORE_FILE`, `ANDROID_PREVIEW_KEYSTORE_PASSWORD`, `ANDROID_PREVIEW_KEY_PASSWORD` | deploy_android_preview | Keystore that signs pull request preview builds (never in Doppler) |
-
-The Android preview also reads two repository variables: `ANDROID_FIREBASE_TESTER_GROUP`, the alias of the Firebase App Distribution tester group that gets each build, and `ANDROID_PREVIEW_KEY_ALIAS`, the key's alias in the preview keystore.
 | `GPLAY_SERVICE_ACCOUNT_KEY_JSON` | deploy_android_production | Google Play service account |
 | `ANDROID_KEYSTORE_*` | deploy_android_production, permanent_preview_android | Android signing keystore |
 | `IOS_MATCH_*` | deploy_ios_* | Fastlane Match certificates |
 | `IOS_APP_STORE_*` | deploy_ios_* | App Store Connect API credentials |
 | `OSTORLAB_API_KEY` | mobile-scan | Ostorlab API key for binary scanning |
+
+The Android preview also reads two repository variables: `ANDROID_FIREBASE_TESTER_GROUP`, the alias of the Firebase App Distribution tester group that gets each build, and `ANDROID_PREVIEW_KEY_ALIAS`, the key's alias in the preview keystore.

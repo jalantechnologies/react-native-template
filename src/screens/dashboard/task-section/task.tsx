@@ -1,9 +1,10 @@
 import { Text, useTheme } from 'native-base';
 import React, { useState } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
+import { Card, Text as PaperText } from 'react-native-paper';
 import DeleteIcon from 'react-native-template/assets/icons/delete.svg';
 import EditIcon from 'react-native-template/assets/icons/edit.svg';
-import { Button, Card } from 'react-native-template/src/components';
+import { Button } from 'react-native-template/src/components';
 import { Task } from 'react-native-template/src/types';
 import { ButtonKind } from 'react-native-template/src/types/button';
 
@@ -34,12 +35,22 @@ const TaskCard: React.FC<TaskProps> = ({ task, handleEditTask }) => {
 
   return (
     <>
-      <Card>
-        <Card.Header title={title} />
-        <Card.Content>
-          <Text>{description}</Text>
+      <Card
+        contentStyle={styles.cardContent}
+        elevation={Platform.OS === 'android' ? 2 : 0}
+        style={styles.card}
+      >
+        <Card.Title
+          title={title}
+          titleNumberOfLines={0}
+          titleStyle={styles.titleText}
+          titleVariant="titleMedium"
+          style={styles.title}
+        />
+        <Card.Content style={styles.description}>
+          <PaperText style={styles.descriptionText}>{description}</PaperText>
         </Card.Content>
-        <Card.Actions>
+        <Card.Actions style={styles.actions}>
           <View style={styles.container}>
             <Button
               kind={ButtonKind.LINK}

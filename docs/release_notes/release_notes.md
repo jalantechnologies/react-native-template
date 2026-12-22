@@ -1,1 +1,1 @@
-Adds React Native Paper 5.15 next to NativeBase, the first step in replacing NativeBase. Its theme takes every colour from the existing palette, and today's text sizes, spacing and icon sizes, so screens moved to Paper will look the same as now. Paper's icons come from the new @react-native-vector-icons/material-design-icons package. No screen changes yet.
+<enter release notes for the next version here (max 500 chars)>

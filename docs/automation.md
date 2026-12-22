@@ -6,9 +6,9 @@ This project uses GitHub Actions, Doppler, and Fastlane to run PR previews and p
 
 Read deeper workflow behavior in [CI](./ci.md) and [CD](./cd.md).
 
-- [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) — Pull request checks (lint, type-check, SonarQube).
+- [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) — Pull request checks (lint, type-check, tests, SonarQube, security scan).
 - [`.github/workflows/pr-labeler.yml`](../.github/workflows/pr-labeler.yml) — Separate PR hook that validates semantic titles and auto-applies `type:`/`semver:` labels (see [CI guide](./ci.md#pr-titles--auto-labeling)).
-- [`.github/workflows/cd.yml`](../.github/workflows/cd.yml) — PR preview deployments (Android Firebase + iOS TestFlight) with release-notes validation.
+- [`.github/workflows/cd.yml`](../.github/workflows/cd.yml) — PR preview deployments (Android to the Firebase tester group, iOS to TestFlight) when app code changes.
 - [`.github/workflows/version-bump.yml`](../.github/workflows/version-bump.yml) — Runs after PR merge to `main`, bumps version, rotates release notes, and pushes bump commit.
 - [`.github/workflows/production.yml`](../.github/workflows/production.yml) — Production deploys from the version-bump commit pushed to `main`.
 - [`.github/workflows/permanent_preview.yml`](../.github/workflows/permanent_preview.yml) — Permanent preview release from the same version-bump commit.
@@ -63,6 +63,7 @@ If an outsider forks this repository and wants the same release automation:
   - `semver: major` -> `major`
   - `semver: minor` -> `minor`
   - `semver: patch` -> `patch`
+- With a semver label, `docs/release_notes/release_notes.md` becomes `docs/release_notes/<new_version>.md`. If it's still the placeholder, the merged PR's title is written to `<new_version>.md` instead.
 - If no semver label exists, the job resets `docs/release_notes/release_notes.md` to the placeholder (one `chore: reset release notes template` commit, only when the file changed) and exits with a "Version Bump Skipped" summary.
 
 ## Downstream Release Triggering

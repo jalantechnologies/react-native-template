@@ -17,9 +17,12 @@ Defined in [`android/app/build.gradle`](../android/app/build.gradle) with source
 | --------------------------------- | -------------------------------------------------------------------------------- |
 | `ANDROID_APP_IDENTIFIER`          | Production package name used by Fastlane/Play uploads (e.g., `com.company.app`). |
 | `ANDROID_FIREBASE_APP_ID`         | Firebase App Distribution app ID for preview builds.                             |
-| `ANDROID_FIREBASE_APP_PACKAGE`    | Preview package name for Firebase (e.g., `com.company.app.preview`).             |
 | `ANDROID_FIREBASE_PROJECT_NUMBER` | Firebase project number for preview builds.                                      |
-| `ANDROID_FIREBASE_PROJECT_ID`     | Firebase project ID for preview builds.                                          |
+| `ANDROID_PREVIEW_KEYSTORE_FILE`   | Base64 keystore that signs preview builds (never in Doppler).                    |
+| `ANDROID_PREVIEW_KEYSTORE_PASSWORD` | Preview keystore password.                                                     |
+| `ANDROID_PREVIEW_KEY_PASSWORD`    | Password of the key in the preview keystore.                                     |
+
+Also set two repository variables: `ANDROID_FIREBASE_TESTER_GROUP`, the alias of the Firebase App Distribution tester group that gets every pull request's preview, and `ANDROID_PREVIEW_KEY_ALIAS`, the key's alias in the preview keystore.
 
 ## Firebase & Play Console Notes
 

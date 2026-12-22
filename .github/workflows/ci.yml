@@ -1,11 +1,11 @@
 name: ci
 
+# No paths-ignore here: these jobs are required checks on main, and a workflow skipped by path
+# filters leaves required checks pending. Docs-only pull requests skip at job level instead
+# (doc_only below), which GitHub counts as passed.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
 
 concurrency:
   group: ci-preview-${{ github.event.pull_request.number }}
@@ -99,3 +99,23 @@ jobs:
 
       - name: Run tests
         run: npm test
+
+  scan:
+    needs: changes
+    if: github.event.pull_request.state == 'open' && github.event.pull_request.draft == false && needs.changes.outputs.doc_only == 'false'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Run mobile security scan
+        uses: ./.github/actions/mobile-scan
+
+      - name: Failure summary
+        if: failure()
+        run: |
+          {
+            echo "## ❌ Security Scan Failed"
+            echo ""
+            echo "Trivy found HIGH or CRITICAL vulnerabilities in source/dependencies. Upgrade the package, or add the CVE to \`.trivyignore\` with a reason."
+          } >> "$GITHUB_STEP_SUMMARY"

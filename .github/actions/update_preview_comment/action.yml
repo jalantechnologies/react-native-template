@@ -4,38 +4,36 @@ inputs:
   platform:
     description: 'Platform that completed (android|ios)'
     required: true
-  android_firebase_project_id:
-    description: 'Firebase project ID'
-    required: true
-  android_firebase_app_package:
-    description: 'Firebase app package'
-    required: true
+  android_testing_uri:
+    description: 'Link testers open to install the Android build (android only)'
+    required: false
+    default: ''
   ios_app_store_connect_api_key_issuer_id:
-    description: 'App Store Connect issuer ID'
-    required: true
+    description: 'App Store Connect issuer ID (ios only)'
+    required: false
+    default: ''
   ios_apple_id:
-    description: 'Apple app ID'
-    required: true
+    description: 'Apple app ID (ios only)'
+    required: false
+    default: ''
 runs:
   using: composite
   steps:
     - name: Upsert preview PR comment
       uses: actions/github-script@v9
+      env:
+        PLATFORM: ${{ inputs.platform }}
+        ANDROID_TESTING_URI: ${{ inputs.android_testing_uri }}
+        IOS_ISSUER_ID: ${{ inputs.ios_app_store_connect_api_key_issuer_id }}
+        IOS_APPLE_ID: ${{ inputs.ios_apple_id }}
       with:
         script: |
           const marker = '<!-- preview-build-links -->';
-          const platform = '${{ inputs.platform }}';
+          const platform = process.env.PLATFORM;
           const prNumber = context.issue.number;
           const buildSha = context.sha;
 
-          const projectId = '${{ inputs.android_firebase_project_id }}';
-          const appPackage = '${{ inputs.android_firebase_app_package }}';
-          const encodedAppPackage = encodeURIComponent(appPackage);
-          const firebaseUrl = `https://console.firebase.google.com/u/0/project/${projectId}/appdistribution/app/android:${encodedAppPackage}/releases`;
-
-          const issuerId = '${{ inputs.ios_app_store_connect_api_key_issuer_id }}';
-          const appId = '${{ inputs.ios_apple_id }}';
-          const testflightUrl = `https://appstoreconnect.apple.com/teams/${issuerId}/apps/${appId}/testflight/ios`;
+          const testflightUrl = `https://appstoreconnect.apple.com/teams/${process.env.IOS_ISSUER_ID}/apps/${process.env.IOS_APPLE_ID}/testflight/ios`;
 
           const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
           const attempts = 3;
@@ -53,31 +51,22 @@ runs:
             const existingAndroidLine = existingLines.find((line) => line.includes('Android (Firebase)'));
             const existingIosLine = existingLines.find((line) => line.includes('iOS (TestFlight)'));
 
-            let androidLine = '';
-            let iosLine = '';
+            // A platform's line stays only while it matches the commit being built, so a platform
+            // that hasn't built (or isn't switched on) never shows a stale link or a pending line.
+            let androidLine = existingAndroidLine?.includes(`android-sha:${buildSha}`) ? existingAndroidLine : '';
+            let iosLine = existingIosLine?.includes(`ios-sha:${buildSha}`) ? existingIosLine : '';
 
             if (platform === 'android') {
-              const iosHasCurrentSha = existingIosLine?.includes(`ios-sha:${buildSha}`);
-              androidLine = `- ✅ Android (Firebase): ${firebaseUrl} <!-- android-sha:${buildSha} -->`;
-              iosLine = iosHasCurrentSha
-                ? existingIosLine
-                : `- ⏳ iOS (TestFlight): pending upload <!-- ios-sha:${buildSha} -->`;
+              androidLine = `- ✅ Android (Firebase): ${process.env.ANDROID_TESTING_URI} (testers in the group also get it in the App Tester app) <!-- android-sha:${buildSha} -->`;
             } else if (platform === 'ios') {
-              const androidHasCurrentSha = existingAndroidLine?.includes(`android-sha:${buildSha}`);
-              androidLine = androidHasCurrentSha
-                ? existingAndroidLine
-                : `- ⏳ Android (Firebase): pending upload <!-- android-sha:${buildSha} -->`;
               iosLine = `- ✅ iOS (TestFlight): ${testflightUrl} <!-- ios-sha:${buildSha} -->`;
             } else {
               throw new Error(`Unsupported platform: ${platform}`);
             }
 
-            const body = `${marker}
-          ✅ Preview build links for PR #${prNumber}
-
-          ${androidLine}
-          ${iosLine}
-          `;
+            const body = [marker, `✅ Preview build links for PR #${prNumber}`, '', androidLine, iosLine]
+              .filter((line, index) => index < 3 || line)
+              .join('\n');
 
             try {
               if (existing) {

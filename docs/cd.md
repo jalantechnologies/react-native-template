@@ -10,10 +10,9 @@ GitHub Actions + Fastlane handle preview, production, and permanent-preview depl
 ```mermaid
 flowchart TB
   PR[Pull Request opened or updated] --> PRWF[cd.yml]
-  PRWF --> PRGATES[Release notes check]
-  PRGATES --> PRPASS{Checks pass?}
-  PRPASS -->|Yes| PRDEPLOY[Build and Deploy Android + iOS preview<br/>and update PR comment links]
-  PRPASS -->|No| PRSTOP[Stop deployment]
+  PRWF --> PRCHANGED{App code changed?}
+  PRCHANGED -->|Yes| PRDEPLOY[Build Android preview, send it to the Firebase tester group<br/>and update the PR comment link]
+  PRCHANGED -->|No| PRSTOP[No preview]
 
   MERGE[PR merged into main] --> VBWF[version-bump.yml]
   VBWF --> VBCHK{Semver label present?}
@@ -34,16 +33,15 @@ flowchart TB
 
 **What runs**
 
-- Release notes validation: requires [`docs/release_notes/release_notes.md`](./release_notes/release_notes.md), non-empty, <= 500 characters, and not equal to placeholder-only content. The validated text is emitted as workflow output and injected into:
-  - [`android/fastlane/metadata/android/en-US/changelogs/default.txt`](../android/fastlane/metadata/android/en-US/changelogs/default.txt)
-  - ENV variable for iOS Fastlane upload (“What to Test”)
+- Trigger: every non-draft pull request that changes app code (`src/`, `assets/`, `.env`, `index.js`, `app.json`, the Babel and Metro config, `android/`, Gradle files, the Ruby and npm lock files) or this workflow. A pull request doesn't need release notes for a preview.
 - Environment injection: Doppler secrets write environment-specific `.env` values for preview builds.
 - Android preview build (Firebase App Distribution):
-  - Takes `versionNameOverride` from [`package.json`](../package.json)
-  - Calculates `versionCodeOverride = major*10000 + minor*100 + patch`
-  - Uses `ANDROID_PREVIEW_FLAVOR` (default `preview`) so the `.preview` package installs alongside production.
-  - Uploads APK/AAB to Firebase with validated release notes and comments on the PR with the download link.
-- iOS preview build (TestFlight):
+  - Builds a release APK of `ANDROID_PREVIEW_FLAVOR` (default `preview`), so the `.preview` package installs alongside production, signed with the preview keystore (`ANDROID_PREVIEW_KEYSTORE_*` secrets).
+  - Takes `versionName` from [`package.json`](../package.json). `versionCode` is the build time, so any pull request's build installs over another without counting as a downgrade.
+  - Uploads the APK, sets the tester notes (`PR #<number>: <title>`, the commit and the version) and sends the release to the tester group in the `ANDROID_FIREBASE_TESTER_GROUP` repository variable. Testers in that group get an email and see the build in the App Tester app.
+  - Deletes the pull request's earlier releases once the new one is out, and comments on the pull request with the release's install link.
+  - On close, `clean.yml` deletes the pull request's releases: those whose notes start with `PR #<number>:`.
+- iOS preview build (TestFlight, switched off until #361):
   - Takes marketing `version` from [`package.json`](../package.json)
   - `build_number` = `<PR_NUMBER><YYMMDDHHMM>` for uniqueness per PR (example: PR `123` at `2502141030` -> `1232502141030`)
   - Uses Fastlane with preview signing, attaches release notes, and comments on the PR with build link.
@@ -134,9 +132,9 @@ flowchart TB
 Two release-note files are used across the pipeline:
 
 1. Rolling PR notes file: [`docs/release_notes/release_notes.md`](./release_notes/release_notes.md)
-   - validated in PR preview workflow (`cd.yml`)
+   - optional: a pull request may fill it for the next version's notes; previews don't need it
 2. Versioned release notes file: [`docs/release_notes/<version>.md`](./release_notes/)
-   - created by `version-bump.yml`
+   - created by `version-bump.yml` from the rolling file, or from the merged pull request's title when the rolling file is still the placeholder
    - validated by production and permanent preview workflows
 
 Validation rules:
@@ -152,8 +150,11 @@ Validation rules:
 | `ANDROID_GCP_JSON_BASE64`         | Base64 GCP service account JSON for gcloud/Firebase App Distribution. |
 | `ANDROID_FIREBASE_PROJECT_NUMBER` | Firebase project number for Android distribution.                     |
 | `ANDROID_FIREBASE_APP_ID`         | Firebase App Distribution app ID.                                     |
-| `ANDROID_FIREBASE_PROJECT_ID`     | Firebase project ID for console links.                                |
-| `ANDROID_FIREBASE_APP_PACKAGE`    | Android package used in Firebase (preview uses `<base>.preview`).     |
+| `ANDROID_FIREBASE_TESTER_GROUP`   | Repository variable (not a secret): alias of the Firebase App Distribution tester group that gets every pull request's build. |
+| `ANDROID_PREVIEW_KEYSTORE_FILE`   | Base64 keystore that signs Android preview builds. Keep it out of Doppler, whose values are built into the app. |
+| `ANDROID_PREVIEW_KEYSTORE_PASSWORD` | Preview keystore password.                                          |
+| `ANDROID_PREVIEW_KEY_ALIAS`       | Repository variable (not a secret): alias of the key in the preview keystore. As a secret, GitHub would mask every occurrence of the word in the logs. |
+| `ANDROID_PREVIEW_KEY_PASSWORD`    | Password of the key in the preview keystore.                          |
 | `ANDROID_PREVIEW_FLAVOR`          | Preview flavor (default `preview`).                                   |
 | `ANDROID_PRODUCTION_FLAVOR`       | Production flavor (default `production`).                             |
 | `ANDROID_APP_IDENTIFIER`          | Android applicationId for Play uploads.                               |

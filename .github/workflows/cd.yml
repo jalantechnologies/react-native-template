@@ -17,7 +17,6 @@ jobs:
     outputs:
       android: ${{ steps.filter.outputs.android }}
       ios: ${{ steps.filter.outputs.ios }}
-      doc_only: ${{ steps.doc_only.outputs.value }}
     steps:
       - uses: actions/checkout@v4
 
@@ -26,9 +25,18 @@ jobs:
         with:
           filters: |
             android:
+              - 'src/**'
+              - 'assets/**'
+              - '.env'
+              - 'index.js'
+              - 'app.json'
+              - 'babel.config.js'
+              - 'metro.config.js'
+              - '.nvmrc'
               - 'android/**'
+              - '.github/workflows/cd.yml'
               - '.github/actions/deploy_android_*/**'
-              - '.github/actions/mobile-scan/**'
+              - '.github/actions/update_preview_comment/**'
               - '**/*.gradle*'
               - '.ruby-version'
               - 'Gemfile*'
@@ -38,96 +46,14 @@ jobs:
               - 'ios/**'
               - '.github/actions/deploy_ios_*/**'
               - '.github/actions/select_xcode/**'
-              - '.github/actions/mobile-scan/**'
               - '.ruby-version'
               - 'Gemfile*'
               - 'package.json'
               - 'package-lock.json'
-            docs:
-              - 'docs/**'
-              - '**/*.md'
-
-      - id: doc_only
-        run: |
-          if [[ "${{ steps.filter.outputs.docs }}" == "true" && "${{ steps.filter.outputs.android }}" != "true" && "${{ steps.filter.outputs.ios }}" != "true" ]]; then
-            echo "value=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "value=false" >> "$GITHUB_OUTPUT"
-          fi
-
-  release_notes_check:
-    needs: changes
-    if: github.event.pull_request.state == 'open' && github.event.pull_request.draft == false && needs.changes.outputs.doc_only == 'false'
-    runs-on: ubuntu-latest
-    outputs:
-      release_notes: ${{ steps.check.outputs.release_notes }}
-    steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v4
-
-      - name: Check release notes
-        id: check
-        uses: ./.github/actions/release_notes_check
-        with:
-          notes_file: 'docs/release_notes/release_notes.md'
-
-      - name: Failure summary
-        if: failure()
-        run: |
-          echo "## ❌ Release Notes Check Failed" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "Release notes file is missing, empty, or still contains placeholder text." >> $GITHUB_STEP_SUMMARY
-          echo "Update \`docs/release_notes/release_notes.md\` before deploying." >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "**Workflow run:** ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" >> $GITHUB_STEP_SUMMARY
-
-  scan_android:
-    if: github.event.pull_request.state == 'open' && github.event.pull_request.draft == false && needs.changes.outputs.doc_only == 'false' && needs.changes.outputs.android == 'true'
-    needs: [changes, release_notes_check]
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Run mobile security scan
-        uses: ./.github/actions/mobile-scan
-        with:
-          ostorlab-api-key: ${{ secrets.OSTORLAB_API_KEY }}
-
-      - name: Failure summary
-        if: failure()
-        run: |
-          echo "## ❌ Android Security Scan Failed" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "Trivy found HIGH or CRITICAL vulnerabilities in source/dependencies. Resolve them before deploying." >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "**Workflow run:** ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" >> $GITHUB_STEP_SUMMARY
-
-  scan_ios:
-    if: github.event.pull_request.state == 'open' && github.event.pull_request.draft == false && needs.changes.outputs.doc_only == 'false' && needs.changes.outputs.ios == 'true'
-    needs: [changes, release_notes_check]
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Run mobile security scan
-        uses: ./.github/actions/mobile-scan
-        with:
-          ostorlab-api-key: ${{ secrets.OSTORLAB_API_KEY }}
-
-      - name: Failure summary
-        if: failure()
-        run: |
-          echo "## ❌ iOS Security Scan Failed" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "Trivy found HIGH or CRITICAL vulnerabilities in source/dependencies. Resolve them before deploying." >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "**Workflow run:** ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" >> $GITHUB_STEP_SUMMARY
 
   deploy_android:
-    if: false
-    needs: [changes, release_notes_check, scan_android]
+    if: github.event.pull_request.state == 'open' && github.event.pull_request.draft == false && needs.changes.outputs.android == 'true'
+    needs: changes
     runs-on: ubuntu-latest
     permissions:
       pull-requests: write
@@ -150,26 +76,27 @@ jobs:
           working_directory: .
 
       - name: Deploy android app to Firebase App Distribution
+        id: deploy
         uses: ./.github/actions/deploy_android_preview
         with:
           ANDROID_GCP_JSON_BASE64: ${{ secrets.ANDROID_GCP_JSON_BASE64 }}
           ANDROID_FIREBASE_PROJECT_NUMBER: ${{ secrets.ANDROID_FIREBASE_PROJECT_NUMBER }}
           ANDROID_FIREBASE_APP_ID: ${{ secrets.ANDROID_FIREBASE_APP_ID }}
-          ANDROID_FIREBASE_PROJECT_ID: ${{ secrets.ANDROID_FIREBASE_PROJECT_ID }}
-          ANDROID_FIREBASE_APP_PACKAGE: ${{ secrets.ANDROID_FIREBASE_APP_PACKAGE }}
           ANDROID_FIREBASE_API_KEY: ${{ secrets.ANDROID_FIREBASE_API_KEY }}
+          ANDROID_FIREBASE_TESTER_GROUP: ${{ vars.ANDROID_FIREBASE_TESTER_GROUP }}
+          ANDROID_PREVIEW_KEYSTORE_FILE: ${{ secrets.ANDROID_PREVIEW_KEYSTORE_FILE }}
+          ANDROID_PREVIEW_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_PREVIEW_KEYSTORE_PASSWORD }}
+          ANDROID_PREVIEW_KEY_ALIAS: ${{ vars.ANDROID_PREVIEW_KEY_ALIAS }}
+          ANDROID_PREVIEW_KEY_PASSWORD: ${{ secrets.ANDROID_PREVIEW_KEY_PASSWORD }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_TITLE: ${{ github.event.pull_request.title }}
-          RELEASE_NOTES: ${{ needs.release_notes_check.outputs.release_notes }}
+          COMMIT_SHA: ${{ github.event.pull_request.head.sha }}
 
       - name: Post or update PR comment (Android)
         uses: ./.github/actions/update_preview_comment
         with:
           platform: android
-          android_firebase_project_id: ${{ secrets.ANDROID_FIREBASE_PROJECT_ID }}
-          android_firebase_app_package: ${{ secrets.ANDROID_FIREBASE_APP_PACKAGE }}
-          ios_app_store_connect_api_key_issuer_id: ${{ secrets.IOS_APP_STORE_CONNECT_API_KEY_ISSUER_ID }}
-          ios_apple_id: ${{ secrets.IOS_APPLE_ID }}
+          android_testing_uri: ${{ steps.deploy.outputs.testing_uri }}
 
       - name: Failure summary
         if: failure()
@@ -182,7 +109,7 @@ jobs:
 
   deploy_ios:
     if: false
-    needs: [changes, release_notes_check, scan_ios]
+    needs: changes
     runs-on: macos-15-xlarge
     timeout-minutes: 60
     permissions:
@@ -203,7 +130,7 @@ jobs:
       - name: Deploy iOS Preview to TestFlight
         uses: ./.github/actions/deploy_ios_preview
         with:
-          RELEASE_NOTES: ${{ needs.release_notes_check.outputs.release_notes }}
+          RELEASE_NOTES: ''
           IOS_MATCH_PASSWORD: ${{ secrets.IOS_MATCH_PASSWORD }}
           IOS_MATCH_REPOSITORY_URL: ${{ secrets.IOS_MATCH_REPOSITORY_URL }}
           IOS_APPLE_ID: ${{ secrets.IOS_APPLE_ID }}
@@ -221,8 +148,6 @@ jobs:
         uses: ./.github/actions/update_preview_comment
         with:
           platform: ios
-          android_firebase_project_id: ${{ secrets.ANDROID_FIREBASE_PROJECT_ID }}
-          android_firebase_app_package: ${{ secrets.ANDROID_FIREBASE_APP_PACKAGE }}
           ios_app_store_connect_api_key_issuer_id: ${{ secrets.IOS_APP_STORE_CONNECT_API_KEY_ISSUER_ID }}
           ios_apple_id: ${{ secrets.IOS_APPLE_ID }}
 

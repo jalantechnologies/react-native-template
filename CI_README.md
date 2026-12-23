@@ -17,7 +17,7 @@ This document describes the CI/CD pipeline structure and security scanning setup
 
 Every pull request gets a security scan as its own `scan` check in `ci.yml`, separate from the pull request's preview build. The production and permanent preview workflows also scan **before** their build and upload steps.
 
-**For now the scan reports but doesn't fail.** Trivy runs without `exit-code`, so it exits 0 and lists any **HIGH** or **CRITICAL** findings in the step's log as a table. The repository still has fixable findings in its lock files. Once they are fixed, [#374](https://github.com/jalantechnologies/react-native-template/issues/374) turns failure on and makes `scan` a required check.
+**For now the scan reports but doesn't fail.** Trivy runs without `exit-code`, so it exits 0 and lists any **HIGH** or **CRITICAL** findings in the step's log as a table. The repository still has fixable findings in its lock files. Once they are fixed, [#374](https://github.com/btrdotgroup/react-native-template/issues/374) turns failure on and makes `scan` a required check.
 
 ### Composite Action: `mobile-scan`
 

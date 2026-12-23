@@ -5,7 +5,7 @@ This guide is written for a brand-new machine so a new engineer can get the app 
 ## 1) Clone the repo
 
 ```sh
-git clone git@github.com:jalantechnologies/react-native-template.git
+git clone git@github.com:btrdotgroup/react-native-template.git
 cd react-native-template
 ```
 

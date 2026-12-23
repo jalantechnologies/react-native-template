@@ -7,7 +7,7 @@ Live demo on Google Play: [Boilerplate](https://play.google.com/store/apps/detai
 ## Quickstart
 
 ```sh
-git clone git@github.com:jalantechnologies/react-native-template.git
+git clone git@github.com:btrdotgroup/react-native-template.git
 cd react-native-template
 npm ci                # install JS deps (Node and npm versions in .nvmrc / package.json)
 bundle install        # Ruby gems: CocoaPods and fastlane (Ruby version in .ruby-version)
@@ -30,7 +30,7 @@ npm run android       # or: npm run ios
 - [CI](docs/ci.md) — GitHub Actions checks and SonarQube gate expectations
 - [CD](docs/cd.md) — preview/production/permanent-preview deployment pipelines
 - [Troubleshooting](docs/troubleshooting.md) — common local build fixes
-- [Privacy Policy](https://jalantechnologies.github.io/react-native-template/privacy-policy.html) — Play Store privacy policy, served via GitHub Pages (enable in repo Settings → Pages → Deploy from branch `main` → `/` root)
+- [Privacy Policy](https://btrdotgroup.github.io/react-native-template/privacy-policy.html) — Play Store privacy policy, served via GitHub Pages (enable in repo Settings → Pages → Deploy from branch `main` → `/` root)
 
 ## License
 

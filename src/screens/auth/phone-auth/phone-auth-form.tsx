@@ -141,7 +141,7 @@ const PhoneAuthForm: React.FC<PhoneAuthFormProps> = ({ onSuccess, onError }) => 
             <Text fontSize="sm">By continuing, you agree to our </Text>
             <Link
               _text={{ color: 'primary.500', underline: true, fontSize: 'sm' }}
-              href="https://jalantechnologies.github.io/react-native-template/"
+              href="https://btrdotgroup.github.io/react-native-template/"
               isExternal
             >
               Privacy Policy

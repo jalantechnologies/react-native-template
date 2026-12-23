@@ -1,4 +1,5 @@
 import axios, { AxiosInstance, AxiosResponse, AxiosError, AxiosRequestConfig } from 'axios';
+import { t } from 'i18next';
 import Config from 'react-native-config';
 
 import { APIResponse, APIError } from '../types';
@@ -37,7 +38,10 @@ export class APIService {
       });
       return new APIResponse<T>(response.data);
     } catch (error: any) {
-      return new APIResponse<T>(undefined, new APIError(error.response.data));
+      const errorData = error.response?.data?.message
+        ? error.response.data
+        : { message: t('error:serverUnreachable') };
+      return new APIResponse<T>(undefined, new APIError(errorData));
     }
   }
 

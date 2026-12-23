@@ -13,11 +13,10 @@ module.exports = {
     'node_modules/(?!(jest-)?react-native|@react-native|@react-native-community|@react-navigation)',
   ],
   collectCoverageFrom: [
-    '<rootDir>/src/components/**/*.jsx',
-    '<rootDir>/src/app.jsx',
-    '<rootDir>/src/components/**/*.tsx',
-    '<rootDir>/src/app.tsx',
+    '<rootDir>/src/**/*.{ts,tsx}',
+    '!<rootDir>/src/**/*.test.{ts,tsx}',
+    '!<rootDir>/src/**/*.d.ts',
   ],
-  coverageReporters: ['html', 'text', 'text-summary', 'cobertura'],
+  coverageReporters: ['html', 'text', 'text-summary', 'cobertura', 'lcovonly'],
   testMatch: ['**/*.test.ts?(x)', '**/*.test.js?(x)'],
 };

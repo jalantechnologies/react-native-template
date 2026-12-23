@@ -34,14 +34,21 @@ jobs:
               - '!**/*.md'
 
   sonarqube:
-    needs: changes
-    if: ${{ !cancelled() && github.event.pull_request.state == 'open' && github.event.pull_request.draft == false && needs.changes.outputs.doc_only != 'true' }}
+    needs: [changes, lint]
+    if: ${{ !cancelled() && github.event.pull_request.state == 'open' && github.event.pull_request.draft == false && needs.changes.outputs.doc_only != 'true' && needs.lint.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           # Disabling shallow clone is recommended for improving relevancy of reporting
           fetch-depth: 0
+
+      - name: Download test coverage
+        uses: actions/download-artifact@v8
+        with:
+          name: coverage
+          path: coverage
+
       - name: sonarqube-scan-pullrequest
         uses: sonarsource/sonarqube-scan-action@v7
         if: ${{ github.base_ref == 'main' }}
@@ -80,7 +87,14 @@ jobs:
         run: npm run type-check
 
       - name: Run tests
-        run: npm test
+        run: npm test -- --coverage
+
+      - name: Upload test coverage for SonarQube
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage
+          path: coverage/lcov.info
+          if-no-files-found: error
 
   scan:
     needs: changes

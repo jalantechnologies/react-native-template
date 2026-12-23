@@ -6,10 +6,10 @@ GitHub Actions runs fast, parallel checks on every pull request to keep the code
 
 ## Workflows & Jobs
 
-[`ci.yml`](../.github/workflows/ci.yml) contains three independent jobs that run in parallel, skipped only when every changed file is under `docs/` or is markdown:
+[`ci.yml`](../.github/workflows/ci.yml) contains three jobs, skipped when every changed file is under `docs/` or is markdown:
 
-- **ci/lint**: ESLint, TypeScript type-check and Jest tests.
-- **ci/sonarqube**: SonarQube code-quality analysis for PRs.
+- **ci/lint**: ESLint, TypeScript type-check and Jest tests with coverage.
+- **ci/sonarqube**: SonarQube code-quality analysis for PRs. It runs after `ci/lint` passes, because it uses that job's test coverage.
 - **ci/scan**: Trivy scan of source and dependencies for HIGH and CRITICAL vulnerabilities. It reports findings in its log but doesn't fail yet ([#374](https://github.com/jalantechnologies/react-native-template/issues/374)).
 
 ## PR Titles & Auto-Labeling
@@ -50,8 +50,8 @@ Scopes are optional and help route reviews: `feat(auth): ...` or `fix(app)!: ...
 flowchart LR
   PR[Pull Request opened or updated] --> CI[ci.yml]
   CI --> LINT[ci/lint]
-  CI --> SONAR[ci/sonarqube]
   CI --> SCAN[ci/scan]
+  LINT -->|test coverage| SONAR[ci/sonarqube]
   LINT --> RESULT{All checks pass?}
   SONAR --> RESULT
   SCAN --> RESULT
@@ -81,6 +81,7 @@ npm test           # or npm run test:report for coverage
 ## SonarQube Notes
 
 - Quality gate fails when new bugs/vulnerabilities are reported or when coverage on new code drops below the project gate configured in SonarQube.
+- `src/screens` is left out of the coverage rule until the screens have tests ([#382](https://github.com/jalantechnologies/react-native-template/issues/382)).
 - From a failed PR check, click the SonarQube link to see rule-level findings; fix or justify (with suppression only when appropriate) and re-run the job.
 - Add or update tests to raise coverage on changed files; snapshots alone rarely fix coverage gates.
 

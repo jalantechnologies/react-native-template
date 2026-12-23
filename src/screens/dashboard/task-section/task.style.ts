@@ -30,10 +30,6 @@ export const useTaskStyles = () => {
     description: {
       paddingHorizontal: 0,
     },
-    descriptionText: {
-      fontSize: 14,
-      lineHeight: 24,
-    },
     title: {
       minHeight: 0,
       paddingBottom: spacing.sm,

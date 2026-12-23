@@ -19,9 +19,5 @@ export const useProfileInfoStyles = () => {
       lineHeight: 32,
       marginRight: spacing.sm,
     },
-    phoneNumber: {
-      fontSize: 14,
-      lineHeight: 24,
-    },
   });
 };

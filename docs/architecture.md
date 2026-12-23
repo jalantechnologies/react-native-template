@@ -56,11 +56,11 @@ Navigation is defined in `navigators/`; screens consume contexts/hooks and call 
 ## Display Components
 
 - Use [React Native Paper](https://callstack.github.io/react-native-paper/) directly for text, cards, avatars, badges and tags. Take colors, text styles and spacing from [`src/theme/`](../src/theme/) with `useAppTheme()`.
-- **Text:** `Text` with a `variant`; the theme sets each variant's size and weight.
+- **Text:** `Text` with a `variant`; the theme sets each variant's size and weight. `bodySmall` is regular 14px text, NativeBase's default.
 - **Card:** `Card` with `Card.Title`, `Card.Content` and `Card.Actions`. Example: [`task.tsx`](../src/screens/dashboard/task-section/task.tsx).
 - **Avatar:** `Avatar.Text`, `Avatar.Image` or `Avatar.Icon`. Example: [`profile-info-section.tsx`](../src/screens/profile/home/profile-info-section.tsx).
-- **Badge:** `Chip` with `compact`, using a matching pair of theme colors: `success` with `onSuccess` for solid, `successContainer` with `onSuccessContainer` for light. `primary`, `secondary` (gray), `error`, `warning` and `info` follow the same names; for dark, use `onSurface` with `surface`. Screen readers announce a `Chip` without `onPress` as disabled, so wrap a badge in `<View accessible accessibilityLabel="...">`.
-- **Tag:** `Chip` with `elevated` or `mode="outlined"`; add `onClose` to make it deletable.
+- **Badge:** `Chip` with `compact`, using a matching pair of theme colors: `success` with `onSuccess` for solid, `successContainer` with `onSuccessContainer` for light, `transparent` with `onSuccessContainer` for text-only. `primary`, `secondary` (gray), `error`, `warning` and `info` follow the same names; for dark, use `onSurface` with `surface`, or `transparent` with `onSurface` for text-only. Screen readers announce a `Chip` without `onPress` as disabled, so wrap a badge in `<View accessible accessibilityLabel="...">`.
+- **Tag:** `Chip` with `elevated`, a `primary` background and `selectedColor` set to `onPrimary` for filled; `mode="outlined"` with a `primary` border and `selectedColor` for outlined. Add `onClose` to make it deletable.
 
 ## Services & API Calls
 

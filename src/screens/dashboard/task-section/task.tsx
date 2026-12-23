@@ -48,7 +48,7 @@ const TaskCard: React.FC<TaskProps> = ({ task, handleEditTask }) => {
           style={styles.title}
         />
         <Card.Content style={styles.description}>
-          <PaperText style={styles.descriptionText}>{description}</PaperText>
+          <PaperText variant="bodySmall">{description}</PaperText>
         </Card.Content>
         <Card.Actions style={styles.actions}>
           <View style={styles.container}>

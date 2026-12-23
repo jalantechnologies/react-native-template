@@ -45,7 +45,7 @@ const ProfileInfoSection: React.FC<ProfileInfoSectionProps> = ({
           <EditIcon width={20} height={20} fill={theme.colors.primary['500']} />
         </Button>
       </Box>
-      <Text style={styles.phoneNumber}>{accountDetails?.phoneNumber.getFormattedPhoneNumber()}</Text>
+      <Text variant="bodySmall">{accountDetails?.phoneNumber.getFormattedPhoneNumber()}</Text>
     </Box>
   );
 };

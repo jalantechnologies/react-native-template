@@ -25,6 +25,18 @@ describe('APIService', () => {
     );
   });
 
+  test('returns a clear message when a gateway answers for a server that is down', async () => {
+    const { data, error } = await sendOTPWithFailure({
+      status: 502,
+      data: '<html><body><h1>502 Bad Gateway</h1></body></html>',
+    });
+
+    expect(data).toBeUndefined();
+    expect(error?.message).toBe(
+      'Couldn\'t reach the server. Check your connection and try again.',
+    );
+  });
+
   test('returns the message sent by the server when it answers with an error', async () => {
     const { data, error } = await sendOTPWithFailure({
       status: 400,

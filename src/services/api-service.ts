@@ -38,7 +38,7 @@ export class APIService {
       });
       return new APIResponse<T>(response.data);
     } catch (error: any) {
-      const errorData = error.response
+      const errorData = error.response?.data?.message
         ? error.response.data
         : { message: t('error:serverUnreachable') };
       return new APIResponse<T>(undefined, new APIError(errorData));

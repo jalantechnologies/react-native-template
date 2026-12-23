@@ -93,7 +93,8 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode appVersionCode
         versionName appVersionName
-
+        // react-native-config finds the .env values here; the preview app ID has a suffix.
+        resValue "string", "build_config_package", android.namespace
     }
     
     flavorDimensions "environment"

@@ -1,2 +1,1 @@
-- Task cards are more compact: the empty line between a task's title and its description is gone.
-- The task cards and the profile header now use React Native Paper.
+<enter release notes for the next version here (max 500 chars)>

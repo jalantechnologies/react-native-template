@@ -9,6 +9,7 @@ export enum CheckboxShape {
 }
 
 export interface CheckboxProps {
+  accessibilityLabel?: string;
   checked?: boolean;
   disabled?: boolean;
   indeterminate?: boolean;

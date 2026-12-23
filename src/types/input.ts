@@ -1,5 +1,6 @@
 import React from 'react';
-import { KeyboardTypeOptions, TextInput, TextInputProps, TextStyle } from 'react-native';
+import { TextInputProps } from 'react-native';
+import { TextInput as PaperTextInput } from 'react-native-paper';
 
 export enum KeyboardTypes {
   ASCII_CAPABLE = 'ascii-capable',
@@ -23,29 +24,21 @@ export enum InputStatus {
   SUCCESS = 'success',
 }
 
-export interface InputProps extends Omit<TextInputProps, 'style | multiline'> {
+export interface InputProps
+  extends Omit<TextInputProps, 'cursorColor' | 'selectionColor' | 'style'> {
+  cursorColor?: string;
   disabled?: boolean;
   endEnhancer?: React.ReactNode;
-  handleInputRef?: (ref: TextInput) => void;
-  keyboardType?: KeyboardTypeOptions;
   label?: string;
   message?: string;
+  selectionColor?: string;
   startEnhancer?: React.ReactNode;
   status?: InputStatus;
-  testId?: string;
-  textAlign?: Exclude<TextStyle['textAlign'], 'auto' | 'justify'>;
+  textAlign?: 'left' | 'center' | 'right';
 }
 
-export interface PasswordInputProps extends InputProps {}
+export type InputRef = React.ElementRef<typeof PaperTextInput>;
 
-export interface TextAreaInputProps extends Omit<TextInputProps, 'style | multiline'> {
-  disabled?: boolean;
-  endEnhancer?: React.ReactNode;
-  handleInputRef?: (ref: TextInput) => void;
-  keyboardType?: KeyboardTypeOptions;
-  label?: string;
-  numberOfLines?: number;
-  startEnhancer?: React.ReactNode;
-  testId?: string;
-  textAlign?: Exclude<TextStyle['textAlign'], 'auto' | 'justify'>;
-}
+export interface PasswordInputProps extends Omit<InputProps, 'endEnhancer' | 'multiline'> {}
+
+export interface TextAreaInputProps extends Omit<InputProps, 'multiline'> {}

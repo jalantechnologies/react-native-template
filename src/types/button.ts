@@ -40,12 +40,14 @@ interface LinkButton {
 
 interface CommonButtonProps {
   disabled?: boolean;
-  endEnhancer?: React.ReactNode;
   isLoading?: boolean;
   onClick?: (event: GestureResponderEvent) => void;
   shape?: ButtonShape;
   size?: ButtonSize;
-  startEnhancer?: React.ReactNode;
 }
 
-export type ButtonProps = (StandardButton | LinkButton) & CommonButtonProps;
+type ButtonEnhancer =
+  | { startEnhancer?: React.ReactNode; endEnhancer?: never }
+  | { startEnhancer?: never; endEnhancer?: React.ReactNode };
+
+export type ButtonProps = (StandardButton | LinkButton) & CommonButtonProps & ButtonEnhancer;

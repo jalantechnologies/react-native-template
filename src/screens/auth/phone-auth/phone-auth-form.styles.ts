@@ -14,7 +14,10 @@ export const usePhoneAuthFormStyles = () => {
     errorText: {
       color: colors.danger[600],
       fontSize: 14,
+      fontWeight: '400' as const,
+      lineHeight: 24,
       marginTop: 4,
+      paddingVertical: 0,
     },
   };
 };

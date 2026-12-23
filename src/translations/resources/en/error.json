@@ -1,5 +1,6 @@
 {
   "oops": "Oops",
   "somethingWrong": "Something Went Wrong.",
-  "phoneValidation": "Please enter a valid phone number"
+  "phoneValidation": "Please enter a valid phone number",
+  "serverUnreachable": "Couldn't reach the server. Check your connection and try again."
 }

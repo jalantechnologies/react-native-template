@@ -10,13 +10,12 @@ import {
   ScrollView,
   Link,
   Box,
-  Checkbox,
 } from 'native-base';
 import React, { useState } from 'react';
-import CheckIcon from 'react-native-template/assets/icons/check.svg';
-import { FormControl, Input, Button } from 'react-native-template/src/components';
+import { HelperText } from 'react-native-paper';
+import { Button, Checkbox, FormControl, Input } from 'react-native-template/src/components';
 import { ButtonKind } from 'react-native-template/src/types/button';
-import { useThemeColor } from 'react-native-template/src/utils';
+import { CheckboxSize } from 'react-native-template/src/types/checkbox';
 
 import { CountrySelectOptions } from '../../../constants';
 import { AsyncError, PhoneNumber } from '../../../types';
@@ -70,8 +69,6 @@ const renderCountrySelectMenu = (
 );
 
 const PhoneAuthForm: React.FC<PhoneAuthFormProps> = ({ onSuccess, onError }) => {
-  const themeColor = useThemeColor('primary.500');
-
   const styles = usePhoneAuthFormStyles();
   const { formik, isSendOTPLoading } = usePhoneAuthForm({
     onSendOTPSuccess: onSuccess,
@@ -123,20 +120,26 @@ const PhoneAuthForm: React.FC<PhoneAuthFormProps> = ({ onSuccess, onError }) => 
             </Box>
           </HStack>
           {formik.touched.phoneNumber && formik.errors.phoneNumber ? (
-            <Text style={styles.errorText}>{formik.errors.phoneNumber}</Text>
+            <HelperText
+              maxFontSizeMultiplier={null}
+              type="error"
+              padding="none"
+              style={styles.errorText}
+            >
+              {formik.errors.phoneNumber}
+            </HelperText>
           ) : null}
         </FormControl>
 
         <HStack alignItems="flex-start" space={2} mt={2}>
-          <Checkbox
-            isChecked={isChecked}
-            onChange={setIsChecked}
-            accessibilityLabel="Agree to privacy policy"
-            value="agreePrivacyPolicy"
-            icon={<CheckIcon width={12} height={12} color={themeColor} />}
-            aria-label="Privacy Policy Checkbox"
-            mt={0.5}
-          />
+          <Box mt={0.5}>
+            <Checkbox
+              accessibilityLabel="Agree to privacy policy"
+              checked={isChecked}
+              onPress={() => setIsChecked(prev => !prev)}
+              size={CheckboxSize.LARGE}
+            />
+          </Box>
           <HStack flexWrap="wrap" alignItems="baseline" flex={1}>
             <Text fontSize="sm">By continuing, you agree to our </Text>
             <Link

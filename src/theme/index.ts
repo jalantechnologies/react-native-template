@@ -88,6 +88,12 @@ export const theme = {
     '3xl': 32,
     '4xl': 40,
   },
+  radius: {
+    xs: 2,
+    sm: 4,
+    md: 6,
+    full: 9999,
+  },
   iconSize: {
     xs: 12,
     sm: 16,

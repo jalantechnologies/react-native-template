@@ -8,12 +8,22 @@ const BORDER_WIDTH = 1;
 
 interface InputStyleOptions {
   disabled: boolean;
+  hasEndEnhancer: boolean;
+  hasStartEnhancer: boolean;
   multiline: boolean;
   status: InputStatus;
 }
 
-export const useInputStyles = ({ disabled, multiline, status }: InputStyleOptions) => {
+export const useInputStyles = ({
+  disabled,
+  hasEndEnhancer,
+  hasStartEnhancer,
+  multiline,
+  status,
+}: InputStyleOptions) => {
   const { colors, radius, spacing } = useAppTheme();
+
+  const paddingHorizontal = spacing.md + BORDER_WIDTH;
 
   const getDisabledBorderColor = () => {
     if (status === InputStatus.ERROR) {
@@ -45,9 +55,20 @@ export const useInputStyles = ({ disabled, multiline, status }: InputStyleOption
     },
     content: {
       color: status === InputStatus.ERROR ? palette.danger[800] : colors.onSurface,
+      flex: 1,
       minWidth: 0,
-      paddingHorizontal: spacing.md + BORDER_WIDTH,
+      paddingLeft: hasStartEnhancer ? 0 : paddingHorizontal,
+      paddingRight: hasEndEnhancer ? 0 : paddingHorizontal,
       ...(multiline && { minHeight: 96, paddingBottom: spacing.sm, paddingTop: spacing.sm }),
+    },
+    row: {
+      alignItems: 'center',
+      flexDirection: 'row',
+      paddingLeft: hasStartEnhancer ? paddingHorizontal : 0,
+      paddingRight: hasEndEnhancer ? paddingHorizontal : 0,
+    },
+    enhancer: {
+      marginHorizontal: spacing.xs,
     },
     message: {
       color: status === InputStatus.ERROR ? colors.error : colors.success,

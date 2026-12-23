@@ -1,5 +1,5 @@
 import React, { forwardRef } from 'react';
-import { Platform, View } from 'react-native';
+import { Platform, TextInput as NativeTextInput, View, ViewStyle } from 'react-native';
 import { HelperText, Text, TextInput } from 'react-native-paper';
 
 import { MAX_FONT_SCALE } from '../../constants';
@@ -9,26 +9,16 @@ import { InputProps, InputRef, InputStatus, KeyboardTypes } from '../../types';
 
 import { useInputStyles } from './input.styles';
 
-const toAdornment = (enhancer: React.ReactNode) => {
-  if (!enhancer) {
-    return undefined;
-  }
-  if (React.isValidElement(enhancer) && enhancer.type === TextInput.Icon) {
-    return enhancer;
-  }
-  return (
-    <TextInput.Icon
-      accessible={false}
-      icon={() =>
-        typeof enhancer === 'string' ? (
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE}>{enhancer}</Text>
-        ) : (
-          enhancer
-        )
-      }
-    />
-  );
-};
+const renderEnhancer = (enhancer: React.ReactNode, style: ViewStyle) =>
+  enhancer ? (
+    <View style={style}>
+      {typeof enhancer === 'string' ? (
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE}>{enhancer}</Text>
+      ) : (
+        enhancer
+      )}
+    </View>
+  ) : null;
 
 const Input = forwardRef<InputRef, InputProps>(
   (
@@ -47,7 +37,13 @@ const Input = forwardRef<InputRef, InputProps>(
     ref,
   ) => {
     const { colors } = useAppTheme();
-    const styles = useInputStyles({ disabled, multiline, status });
+    const styles = useInputStyles({
+      disabled,
+      hasEndEnhancer: !!endEnhancer,
+      hasStartEnhancer: !!startEnhancer,
+      multiline,
+      status,
+    });
 
     const isSuccess = status === InputStatus.SUCCESS;
 
@@ -72,13 +68,18 @@ const Input = forwardRef<InputRef, InputProps>(
           disabled={disabled}
           error={status === InputStatus.ERROR}
           keyboardType={keyboardType}
-          left={toAdornment(startEnhancer)}
           mode="outlined"
           multiline={multiline}
           outlineColor={isSuccess ? colors.success : colors.outline}
           outlineStyle={styles.outline}
           placeholderTextColor={disabled ? colors.onSurfaceDisabled : colors.onSurfaceVariant}
-          right={toAdornment(endEnhancer)}
+          render={inputProps => (
+            <View style={styles.row}>
+              {renderEnhancer(startEnhancer, styles.enhancer)}
+              <NativeTextInput {...inputProps} />
+              {renderEnhancer(endEnhancer, styles.enhancer)}
+            </View>
+          )}
           style={[styles.input, { textAlign }]}
         />
         {status !== InputStatus.DEFAULT && !!message && (

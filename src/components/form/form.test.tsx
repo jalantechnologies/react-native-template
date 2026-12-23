@@ -73,6 +73,20 @@ describe('Input', () => {
     expect(screen.getByText('$')).toBeVisible();
   });
 
+  it('keeps focus when an icon appears beside the text', () => {
+    const { rerender } = renderWithTheme(<Input value="" />);
+    const field = screen.UNSAFE_getByType(TextInput).instance;
+
+    rerender(
+      <PaperProvider theme={theme}>
+        <Input endEnhancer="Clear" value="Rao" />
+      </PaperProvider>,
+    );
+
+    expect(screen.getByText('Clear')).toBeVisible();
+    expect(screen.UNSAFE_getByType(TextInput).instance).toBe(field);
+  });
+
   it('shows the message only with an error or success status', () => {
     const { rerender } = renderWithTheme(<Input message="Too short" status={InputStatus.ERROR} />);
     expect(screen.getByText('Too short')).toBeTruthy();

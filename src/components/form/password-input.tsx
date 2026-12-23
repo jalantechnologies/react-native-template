@@ -1,5 +1,5 @@
 import React, { forwardRef, useState } from 'react';
-import { TextInput } from 'react-native-paper';
+import { TouchableOpacity } from 'react-native';
 import VisibilityOffIcon from 'react-native-template/assets/icons/visibility-off.svg';
 import VisibilityIcon from 'react-native-template/assets/icons/visibility.svg';
 
@@ -10,18 +10,11 @@ import Input from './input';
 
 const PasswordInput = forwardRef<InputRef, PasswordInputProps>(
   ({ disabled, label = 'Password', testID, ...props }, ref) => {
-    const { colors, iconSize } = useAppTheme();
+    const { colors, iconSize, spacing } = useAppTheme();
 
     const [isPasswordVisible, setIsPasswordVisible] = useState(false);
 
     const VisibilitySvg = isPasswordVisible ? VisibilityIcon : VisibilityOffIcon;
-    const renderVisibilityIcon = () => (
-      <VisibilitySvg
-        width={iconSize.sm}
-        height={iconSize.sm}
-        fill={disabled ? colors.onSurfaceDisabled : colors.primary}
-      />
-    );
 
     return (
       <Input
@@ -29,13 +22,19 @@ const PasswordInput = forwardRef<InputRef, PasswordInputProps>(
         ref={ref}
         disabled={disabled}
         endEnhancer={
-          <TextInput.Icon
+          <TouchableOpacity
             accessibilityLabel={isPasswordVisible ? 'Hide password' : 'Show password'}
-            forceTextInputFocus={false}
-            icon={renderVisibilityIcon}
+            accessibilityRole="button"
+            hitSlop={spacing.md}
             onPress={() => setIsPasswordVisible(prev => !prev)}
             testID={testID && `${testID}-toggle-visibility`}
-          />
+          >
+            <VisibilitySvg
+              width={iconSize.sm}
+              height={iconSize.sm}
+              fill={disabled ? colors.onSurfaceDisabled : colors.primary}
+            />
+          </TouchableOpacity>
         }
         label={label}
         secureTextEntry={!isPasswordVisible}

@@ -1,6 +1,5 @@
 import React, { PropsWithChildren } from 'react';
-import { Text } from 'react-native';
-import { Button as PaperButton } from 'react-native-paper';
+import { Button as PaperButton, Text } from 'react-native-paper';
 
 import { MAX_FONT_SCALE } from '../../constants';
 import { ButtonColor, ButtonKind, ButtonProps, ButtonShape, ButtonSize } from '../../types';

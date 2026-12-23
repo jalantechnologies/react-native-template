@@ -1,6 +1,6 @@
 import React from 'react';
-import { Pressable, Text } from 'react-native';
-import { Icon } from 'react-native-paper';
+import { Pressable } from 'react-native';
+import { Icon, Text } from 'react-native-paper';
 
 import { RadioButtonKind, RadioButtonProps, RadioButtonSize } from '../../types';
 

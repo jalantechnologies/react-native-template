@@ -1,6 +1,6 @@
 import React from 'react';
-import { Text, View } from 'react-native';
-import { Icon, TouchableRipple } from 'react-native-paper';
+import { View } from 'react-native';
+import { Icon, Text, TouchableRipple } from 'react-native-paper';
 
 import { useAppTheme } from '../../theme';
 import { CheckboxProps, CheckboxShape, CheckboxSize } from '../../types';

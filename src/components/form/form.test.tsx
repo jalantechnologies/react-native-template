@@ -4,7 +4,7 @@ import { TextInput } from 'react-native';
 import { PaperProvider } from 'react-native-paper';
 
 import { theme } from '../../theme';
-import { InputStatus } from '../../types';
+import { ButtonKind, InputStatus } from '../../types';
 import {
   Button,
   Checkbox,
@@ -13,6 +13,7 @@ import {
   OTPInput,
   PasswordInput,
   RadioButton,
+  TextAreaInput,
 } from '../index';
 
 jest.mock('react-native-template/assets/icons/visibility.svg', () => 'VisibilityIcon');
@@ -52,6 +53,17 @@ describe('Button', () => {
 
     expect(screen.getByText('+')).toBeTruthy();
   });
+
+  it.each(Object.values(ButtonKind))('shows its label and end icon when %s', kind => {
+    renderWithTheme(
+      <Button endEnhancer=">" kind={kind}>
+        Next
+      </Button>,
+    );
+
+    expect(screen.getByText('Next')).toBeTruthy();
+    expect(screen.getByText('>')).toBeTruthy();
+  });
 });
 
 describe('Input', () => {
@@ -78,6 +90,23 @@ describe('Input', () => {
     renderWithTheme(<Input disabled value="Rao" />);
 
     expect(screen.getByDisplayValue('Rao').props.editable).toBe(false);
+  });
+
+  it.each([InputStatus.ERROR, InputStatus.SUCCESS])(
+    'keeps its %s message when disabled',
+    status => {
+      renderWithTheme(<Input disabled message="Checked" status={status} />);
+
+      expect(screen.getByText('Checked')).toBeTruthy();
+    },
+  );
+});
+
+describe('TextAreaInput', () => {
+  it('accepts several lines', () => {
+    renderWithTheme(<TextAreaInput value="Buy milk" />);
+
+    expect(screen.getByDisplayValue('Buy milk').props.multiline).toBe(true);
   });
 });
 
@@ -138,6 +167,27 @@ describe('Checkbox and RadioButton', () => {
 
     expect(onCheck).toHaveBeenCalledWith('Agree');
     expect(onSelect).toHaveBeenCalledWith('daily');
+  });
+
+  it('reports a partly selected checkbox as mixed', () => {
+    renderWithTheme(<Checkbox checked indeterminate label="All" onPress={jest.fn()} />);
+
+    expect(screen.getByRole('checkbox', { checked: 'mixed' })).toBeTruthy();
+  });
+
+  it('ignore presses when disabled', () => {
+    const onPress = jest.fn();
+    renderWithTheme(
+      <>
+        <Checkbox disabled label="Agree" onPress={onPress} />
+        <RadioButton disabled label="Daily" onPress={onPress} selected value="daily" />
+      </>,
+    );
+
+    fireEvent.press(screen.getByRole('checkbox'));
+    fireEvent.press(screen.getByRole('radio'));
+
+    expect(onPress).not.toHaveBeenCalled();
   });
 });
 

@@ -1,6 +1,6 @@
 import React, { forwardRef } from 'react';
-import { Platform, Text, View } from 'react-native';
-import { HelperText, TextInput } from 'react-native-paper';
+import { Platform, View } from 'react-native';
+import { HelperText, Text, TextInput } from 'react-native-paper';
 
 import { MAX_FONT_SCALE } from '../../constants';
 import { useAppTheme } from '../../theme';

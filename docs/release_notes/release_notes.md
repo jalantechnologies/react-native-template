@@ -1,1 +1,1 @@
-Moves the form components (button, inputs, checkbox, radio button, form control and OTP input) from NativeBase to React Native Paper. Screens keep today's look, apart from the privacy policy tick box and disabled buttons, which no longer have a shadow. Buttons use Paper's press effect and loading spinner. Fixes the shared checkbox, which showed a question mark instead of a tick.
+<enter release notes for the next version here (max 500 chars)>

@@ -68,6 +68,7 @@ const fonts = configureFonts({
     titleMedium: { fontFamily: undefined, fontSize: 18, lineHeight: 22, fontWeight: '500', letterSpacing: 0 },
     bodyLarge: { fontFamily: undefined, fontSize: 20, lineHeight: 24, fontWeight: '500', letterSpacing: 0 },
     bodyMedium: { fontFamily: undefined, fontSize: 16, lineHeight: 20, fontWeight: '500', letterSpacing: 0 },
+    bodySmall: { fontFamily: undefined, fontSize: 14, lineHeight: 24, fontWeight: '400', letterSpacing: 0 },
     labelLarge: { fontFamily: undefined, fontSize: 16, lineHeight: 22, fontWeight: '400', letterSpacing: 0 },
   },
 });

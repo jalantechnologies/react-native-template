@@ -8,7 +8,7 @@ import { AsyncError, Nullable, Task } from '../../../types';
 
 interface TaskAddEditFormProps {
   onTaskOperationFailure: (err: AsyncError) => void;
-  onTaskOperationSuccess: (description: string) => void;
+  onTaskOperationSuccess: (description: string, savedTask?: Task) => void;
   task: Nullable<Task>;
 }
 
@@ -40,8 +40,9 @@ const useTaskAddEditForm = ({
     onSubmit: async values => {
       try {
         if (task) {
-          await updateTask({ ...task, ...values });
-          onTaskOperationSuccess(t('task:editTaskSuccess'));
+          const savedTask = { ...task, ...values };
+          await updateTask(savedTask);
+          onTaskOperationSuccess(t('task:editTaskSuccess'), savedTask);
         } else {
           await addTask(values.description, values.title);
           onTaskOperationSuccess(t('task:addTaskSuccess'));

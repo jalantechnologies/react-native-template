@@ -1,15 +1,16 @@
-import { VStack } from 'native-base';
 import React from 'react';
+import { View } from 'react-native';
 import { Button, FormControl, Input, Modal } from 'react-native-template/src/components';
 
 import { TaskModal, TaskOperation } from '../../../constants';
 import { AsyncError, Nullable, Task } from '../../../types';
 
 import useTaskAddEditForm from './task-add-edit-form-hook';
+import { useTaskAddEditModalStyles } from './task-add-edit-modal.styles';
 
 interface TaskAddEditModalProps {
   isModalOpen: boolean;
-  onTaskOperationComplete: (description: string) => void;
+  onTaskOperationComplete: (description: string, savedTask?: Task) => void;
   onTaskOperationFailure: (err: AsyncError) => void;
   setModalOpen: (isOpen: boolean) => void;
   task?: Nullable<Task>;
@@ -24,13 +25,15 @@ const TaskAddEditModal: React.FC<TaskAddEditModalProps> = ({
   task,
   taskOperation,
 }) => {
+  const styles = useTaskAddEditModalStyles();
+
   const handleModalClose = () => {
     setModalOpen(false);
   };
 
-  const onTaskOperationSuccess = (description: string) => {
+  const onTaskOperationSuccess = (description: string, savedTask?: Task) => {
     handleModalClose();
-    onTaskOperationComplete(description);
+    onTaskOperationComplete(description, savedTask);
   };
 
   const { formik, isAddTaskLoading, isUpdateTaskLoading } = useTaskAddEditForm({
@@ -38,6 +41,13 @@ const TaskAddEditModal: React.FC<TaskAddEditModalProps> = ({
     onTaskOperationFailure,
     task: taskOperation === TaskOperation.EDIT ? task : null,
   });
+
+  const handleCancel = () => {
+    if (!formik.isSubmitting) {
+      formik.resetForm();
+    }
+    handleModalClose();
+  };
 
   const modalHeading = () => {
     switch (taskOperation) {
@@ -73,10 +83,10 @@ const TaskAddEditModal: React.FC<TaskAddEditModalProps> = ({
   };
 
   return (
-    <Modal isModalOpen={isModalOpen} handleModalClose={handleModalClose} key={taskOperation}>
-      <Modal.Header title={modalHeading()} onClose={handleModalClose} />
+    <Modal isModalOpen={isModalOpen} handleModalClose={handleCancel}>
+      <Modal.Header title={modalHeading()} onClose={handleCancel} />
       <Modal.Body>
-        <VStack space={4} p={4}>
+        <View style={styles.form}>
           <FormControl label="Title" error={formik.touched.title ? formik.errors.title : ''}>
             <Input
               onChangeText={formik.handleChange('title')}
@@ -94,7 +104,7 @@ const TaskAddEditModal: React.FC<TaskAddEditModalProps> = ({
               placeholder="Description"
             />
           </FormControl>
-        </VStack>
+        </View>
       </Modal.Body>
       <Modal.Footer>
         <Button isLoading={isLoading()} onClick={() => formik.handleSubmit()}>

@@ -1,14 +1,16 @@
-import { useTheme, Box } from 'native-base';
 import React, { useRef, useEffect, useMemo } from 'react';
-import { Animated, Dimensions, Text, StyleSheet } from 'react-native';
+import { Animated, Dimensions, DimensionValue, StyleSheet, Text, View } from 'react-native';
 import BrandLogo from 'react-native-template/assets/img/logo.svg';
 import { SpinnerSize, SpinnerTypes } from 'react-native-template/src/types/spinner';
 
-import Spinner from '../spinner/spinner';
+import { useAppTheme } from '../../theme';
+import Spinner from '../loading/spinner';
+
+import { styles } from './brand.styles';
 
 type Props = {
-  height?: number | string;
-  width?: number | string;
+  height?: DimensionValue;
+  width?: DimensionValue;
 };
 
 const Brand: React.FC<Props> = ({ height = '100%', width = '100%' }) => {
@@ -22,7 +24,7 @@ const Brand: React.FC<Props> = ({ height = '100%', width = '100%' }) => {
   const translateY = useRef(new Animated.Value(-LOGO_SIZE)).current;
   const logoOpacity = useRef(new Animated.Value(1)).current;
   const textOpacity = useRef(new Animated.Value(0)).current;
-  const { colors } = useTheme();
+  const { colors } = useAppTheme();
 
   useEffect(() => {
     /**
@@ -51,7 +53,7 @@ const Brand: React.FC<Props> = ({ height = '100%', width = '100%' }) => {
         }),
       ]),
     ]).start();
-  }, [translateY, logoOpacity, textOpacity]);
+  }, []);
 
   const dynamicStyles = useMemo(
     () =>
@@ -60,64 +62,28 @@ const Brand: React.FC<Props> = ({ height = '100%', width = '100%' }) => {
           transform: [{ translateY }],
           opacity: logoOpacity,
         },
-        textColor: {
-          color: colors.secondary['50'],
-        },
       }),
-    [translateY, logoOpacity, colors.secondary['50']],
+    [translateY, logoOpacity],
   );
 
   return (
-    <Box
+    <View
       testID="brand-img-wrapper"
-      backgroundColor={colors.primary['500']}
-      height={height}
-      width={width}
-      position="relative"
+      style={{ backgroundColor: colors.primary, height, width }}
     >
       <Animated.View style={[styles.logoContainer, dynamicStyles.logoAnim]}>
         <BrandLogo width={LOGO_SIZE} height={LOGO_SIZE} />
       </Animated.View>
 
       <Animated.View style={[styles.centerContainer, { opacity: textOpacity }]}>
-        <Text style={[styles.centerText, dynamicStyles.textColor]}>Better.</Text>
+        <Text style={styles.centerText}>Better.</Text>
       </Animated.View>
 
       <Animated.View style={styles.spinnerWrapper}>
         <Spinner size={SpinnerSize.LARGE} type={SpinnerTypes.SECONDARY} />
       </Animated.View>
-    </Box>
+    </View>
   );
 };
-
-const styles = StyleSheet.create({
-  logoContainer: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    alignItems: 'center',
-  },
-  centerContainer: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    left: 0,
-    right: 0,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  centerText: {
-    fontSize: 48,
-    textAlign: 'center',
-  },
-  spinnerWrapper: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    alignItems: 'center',
-    paddingBottom: 16,
-  },
-});
 
 export default Brand;

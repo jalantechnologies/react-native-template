@@ -29,12 +29,12 @@ const TaskSection = () => {
     getTasks();
   }, []);
 
-  const onTaskOperationComplete = (description: string) => {
+  const onTaskOperationComplete = (description: string, savedTask: Nullable<Task> = null) => {
+    setTaskToEdit(savedTask);
     Toast.show({
       title: 'Success',
       description,
     });
-    setTaskOperation(null);
   };
 
   const onTaskOperationFailure = (err: AsyncError) => {
@@ -42,7 +42,6 @@ const TaskSection = () => {
       title: 'Error',
       description: err.message,
     });
-    setTaskOperation(null);
   };
 
   const handleEditTask = (task: Task) => {

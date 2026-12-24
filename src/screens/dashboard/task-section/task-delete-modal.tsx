@@ -1,11 +1,17 @@
 import { t } from 'i18next';
-import { Box, Text, Toast, useTheme } from 'native-base';
+import { Toast } from 'native-base';
 import React from 'react';
+import { View } from 'react-native';
+import { Text } from 'react-native-paper';
 import DeleteIcon from 'react-native-template/assets/icons/delete.svg';
 import { Button, Modal } from 'react-native-template/src/components';
 import { useTaskContext } from 'react-native-template/src/contexts';
 import { AsyncError, Task } from 'react-native-template/src/types';
 import { ButtonKind, ButtonColor } from 'react-native-template/src/types/button';
+
+import { palette } from '../../../theme/palette';
+
+import { styles } from './task-delete-modal.styles';
 
 interface TaskDeleteModalProps {
   handleModalClose: () => void;
@@ -18,8 +24,6 @@ const TaskDeleteModal: React.FC<TaskDeleteModalProps> = ({
   handleModalClose,
   isModalOpen,
 }) => {
-  const theme = useTheme();
-
   const { deleteTask, isDeleteTaskLoading } = useTaskContext();
 
   const onTaskOperationComplete = (desc: string) => {
@@ -51,27 +55,27 @@ const TaskDeleteModal: React.FC<TaskDeleteModalProps> = ({
     <Modal isModalOpen={isModalOpen} handleModalClose={handleModalClose}>
       <Modal.Header title="Delete Task" onClose={handleModalClose} />
       <Modal.Body>
-        <Box alignItems="center">
-          <Text textAlign={'center'}>Are you sure you want to delete this task?</Text>
-        </Box>
+        <Text style={styles.message} variant="bodySmall">
+          Are you sure you want to delete this task?
+        </Text>
       </Modal.Body>
       <Modal.Footer>
-        <Box flex={1} mr={2}>
+        <View style={styles.action}>
           <Button onClick={handleModalClose} kind={ButtonKind.OUTLINED}>
             Cancel
           </Button>
-        </Box>
-        <Box flex={1} ml={2}>
+        </View>
+        <View style={styles.action}>
           <Button
             isLoading={isDeleteTaskLoading}
             onClick={handleDeleteTask}
             kind={ButtonKind.CONTAINED}
             color={ButtonColor.DANGER}
-            startEnhancer={<DeleteIcon width={16} height={16} fill={theme.colors.secondary[50]} />}
+            startEnhancer={<DeleteIcon width={16} height={16} fill={palette.secondary[50]} />}
           >
             Delete
           </Button>
-        </Box>
+        </View>
       </Modal.Footer>
     </Modal>
   );

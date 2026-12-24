@@ -1,1 +1,1 @@
-<enter release notes for the next version here (max 500 chars)>
+Moves the dialogs, alert, loading spinners and skeleton from NativeBase and React Native's own components to React Native Paper. Dialogs look the same but fade in and out instead of sliding up, and error messages now show above an open dialog instead of dimmed behind it. Loading spinners use Paper's ring, and the account one is now centered. Fixes the task dialog losing its title when a save fails, and the API URL field undoing what is typed.

@@ -1,12 +1,12 @@
 import React, { PropsWithChildren } from 'react';
-import { View } from 'react-native';
+import { Dialog } from 'react-native-paper';
 
 import { useModalStyles } from './modal.styles';
 
 const ModalBody: React.FC<PropsWithChildren> = ({ children }) => {
   const styles = useModalStyles();
 
-  return <View style={styles.modalBody}>{children}</View>;
+  return <Dialog.Content style={styles.body}>{children}</Dialog.Content>;
 };
 
 export default ModalBody;

@@ -3,11 +3,11 @@ import { View } from 'react-native';
 
 import { SpinnerSize } from '../../types';
 
+import { styles } from './full-screen-spinner.styles';
 import Spinner from './spinner';
-import { styles } from './spinner.styles';
 
 const FullScreenSpinner: React.FC = () => (
-  <View style={styles.fullScreenContainer}>
+  <View style={styles.container}>
     <Spinner size={SpinnerSize.LARGE} />
   </View>
 );

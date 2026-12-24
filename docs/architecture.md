@@ -62,6 +62,12 @@ Navigation is defined in `navigators/`; screens consume contexts/hooks and call 
 - **Badge:** `Chip` with `compact`, using a matching pair of theme colors: `success` with `onSuccess` for solid, `successContainer` with `onSuccessContainer` for light, `transparent` with `onSuccessContainer` for text-only. `primary`, `secondary` (gray), `error`, `warning` and `info` follow the same names; for dark, use `onSurface` with `surface`, or `transparent` with `onSurface` for text-only. Screen readers announce a `Chip` without `onPress` as disabled, so wrap a badge in `<View accessible accessibilityLabel="...">`.
 - **Tag:** `Chip` with `elevated`, a `primary` background and `selectedColor` set to `onPrimary` for filled; `mode="outlined"` with a `primary` border and `selectedColor` for outlined. Add `onClose` to make it deletable.
 
+## Dialogs & Loading States
+
+- Use `Modal`, `Alert`, `Spinner`, `FullScreenSpinner` and `Skeleton` from [`src/components/`](../src/components/) instead of Paper's own. `Modal` also stays clear of the keyboard; `Alert` doesn't, so close the keyboard before opening one.
+- Keep `Modal` and `Alert` mounted and open them with `isModalOpen` and `isAlertOpen`, so they can fade in and out.
+- Their content is drawn at `Portal.Host` in [`app.tsx`](../src/app.tsx), above the navigators. Hooks such as `useNavigation()` or `useFormikContext()` don't work in components inside a dialog: call them in the screen and pass the values in.
+
 ## Services & API Calls
 
 - HTTP is wrapped under [`src/services/`](../src/services/); Axios instance is configured there.
